@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#10163a">
+<title>跑跑菜园 · 星布谷地种植玩法概念原型</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="跑跑菜园游戏画面"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header id="hud" aria-label="状态栏">
+    <div class="hud-left">
+      <div class="chip brand-chip">
+        <span class="brand-dot">🌱</span>
+        <span class="brand-name">跑跑菜园</span>
+      </div>
+      <div class="chip stat-chip" id="scoreChip" title="星币">
+        <span class="coin-icon">★</span>
+        <span class="chip-label">星币</span>
+        <strong id="score">0</strong>
+      </div>
+      <div class="chip stat-chip" id="caughtChip" title="已抓回">
+        <span class="chip-icon">🧺</span>
+        <span class="chip-label">收成</span>
+        <strong id="caught">0</strong>
+      </div>
+      <div class="chip best-chip" title="最佳纪录">
+        <span class="chip-label">最佳</span>
+        <strong id="best">0</strong>
+      </div>
+    </div>
+    <div id="coach" class="coach" aria-live="polite">靠近空土按 E 播种</div>
+    <div class="hud-right">
+      <button id="muteBtn" class="icon-btn" type="button" aria-label="开关声音" title="开关声音 (M)"></button>
+      <button id="helpBtn" class="icon-btn help-icon" type="button" aria-label="玩法说明" title="玩法说明">?</button>
+      <button id="pauseBtn" class="icon-btn" type="button" aria-label="暂停" title="暂停 (P)"></button>
+    </div>
+  </header>
+
+  <div id="comboChip" class="combo-chip" aria-hidden="true">
+    <span id="comboText">连抓 ×2</span>
+    <i class="combo-bar"><b id="comboFill"></b></i>
+  </div>
+
+  <div id="banner" class="banner" role="status" aria-live="polite">
+    <div class="banner-main" id="bannerMain"></div>
+    <div class="banner-sub" id="bannerSub"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="seedbar" class="seedbar" aria-label="种子栏">
+    <div class="seed-list" id="seedList"></div>
+    <button id="plantBtn" class="plant-btn" type="button">播种</button>
+  </div>
+
+  <div id="hint" class="hint">
+    <span><kbd>WASD</kbd> 移动</span><span class="dot">·</span>
+    <span><kbd>左键</kbd> / <kbd>空格</kbd> 挥网</span><span class="dot">·</span>
+    <span><kbd>E</kbd> 播种</span>
+  </div>
+
+  <div id="titleOverlay" class="overlay show" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
+    <div class="panel title-panel">
+      <button class="icon-btn panel-mute" id="titleMuteBtn" type="button" aria-label="开关声音" title="开关声音"></button>
+      <div class="eyebrow"><span class="eyebrow-dot"></span>星布谷地 · 种植玩法概念原型</div>
+      <h1 id="gameTitle">跑跑菜园</h1>
+      <p class="tagline">种下去，等它熟——<br class="br-mobile">等等，它怎么长腿跑了？！</p>
+      <div class="loop-row" aria-label="核心循环">
+        <span class="loop-step">播种</span><span class="loop-arrow">→</span>
+        <span class="loop-step">成熟</span><span class="loop-arrow">→</span>
+        <span class="loop-step hot">活过来</span><span class="loop-arrow">→</span>
+        <span class="loop-step">捕虫网抓回</span>
+      </div>
+      <div class="controls-grid">
+        <div class="ctrl"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>移动</span></div>
+        <div class="ctrl"><span class="keys"><kbd>鼠标</kbd></span><span>瞄准</span></div>
+        <div class="ctrl"><span class="keys"><kbd>左键</kbd><kbd>空格</kbd></span><span>挥网（可按住）</span></div>
+        <div class="ctrl"><span class="keys"><kbd>E</kbd></span><span>靠近空土播种</span></div>
+        <div class="ctrl"><span class="keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span><span>切换种子</span></div>
+        <div class="ctrl"><span class="keys"><kbd>P</kbd></span><span>暂停 / 休息</span></div>
+      </div>
+      <p class="touch-note">触屏：左半屏拖动移动 · 右半屏点按 / 按住挥网 · 下方「播种」按钮播种（横屏视野更宽）</p>
+      <p class="secret">小秘密：连续抓回 <b>5 只</b>作物，会有金色大人物登场。</p>
+      <button id="startBtn" class="primary-btn" type="button"><span>开始种地</span><i class="btn-spark">✦</i></button>
+      <p class="title-foot">键鼠 / 触屏均可 · 非官方概念原型 · <span id="titleBest"></span></p>
+    </div>
+  </div>
+
+  <div id="pauseOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" aria-hidden="true">
+    <div class="panel small-panel">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>歇一会儿</div>
+      <h2 id="pauseTitle">菜园小憩</h2>
+      <div class="stats" id="pauseStats"></div>
+      <div class="btn-row">
+        <button id="resumeBtn" class="primary-btn" type="button">继续种地</button>
+        <button id="pauseHelpBtn" class="ghost-btn" type="button">作物图鉴</button>
+        <button id="restartBtn" class="ghost-btn" type="button">重新开始</button>
+      </div>
+      <p class="title-foot">按 <kbd>P</kbd> 也可以继续</p>
+    </div>
+  </div>
+
+  <div id="helpOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle" aria-hidden="true">
+    <div class="panel help-panel">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>菜园小知识</div>
+      <h2 id="helpTitle">这些家伙可不好抓</h2>
+      <div class="help-grid">
+        <div class="help-card"><div class="help-emoji">🥕</div><div><h3>胡萝卜</h3><p>蹦蹦跳跳，跑急了会累。耐力一般，适合练手。</p></div></div>
+        <div class="help-card"><div class="help-emoji">🍅</div><div><h3>番茄</h3><p>突然一阵猛冲，然后原地大喘气。趁它停住再挥网。</p></div></div>
+        <div class="help-card"><div class="help-emoji">🎃</div><div><h3>南瓜</h3><p>平时慢吞吞，受惊会突然翻滚加速。值钱，但费耐心。</p></div></div>
+        <div class="help-card king"><div class="help-emoji">👑</div><div><h3>梦幻果王</h3><p>抓到 5 只后现身。要命中两次才能收服，第二次才是真正的捕捉。</p></div></div>
+      </div>
+      <ul class="help-tips">
+        <li>按住鼠标左键或空格可以连续挥网，边追边挥更顺手。</li>
+        <li>3 秒内连续抓回，会叠加连抓倍率（最高 ×5）。</li>
+        <li>它们跑累了会喘气放慢；网子够不到时，先绕到它前进的方向。</li>
+        <li>没抓到的作物会自己钻回土里：种子不亏，只是少了这一轮收成。</li>
+      </ul>
+      <button id="helpCloseBtn" class="primary-btn" type="button">知道了</button>
+    </div>
+  </div>
+
+  <pre id="selftest" hidden></pre>
+  <pre id="errlog" hidden></pre>
+  <div class="rotate-gate" aria-hidden="true">
+    <div class="rotate-card">
+      <div class="rotate-icon">📱</div>
+      <h3>把星球横过来</h3>
+      <p>横屏后菜园更大，追起作物来更顺手。</p>
+    </div>
+  </div>
+</div>
+<script>/*__JS__*/</script>
+</body>
+</html>
