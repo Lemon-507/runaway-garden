@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#153447">
+<title>跑跑菜园 3D · 星布谷地种植玩法概念原型</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg id="svg-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-leaf" viewBox="0 0 64 64">
+    <path d="M11 45C13 24 26 11 53 9c0 26-13 40-36 40-2 0-4-1-6-4Z" fill="#59b96b"/>
+    <path d="M18 42C26 32 35 24 47 18" fill="none" stroke="#2e7e49" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-sprout" viewBox="0 0 64 64">
+    <path d="M32 54V30" fill="none" stroke="#3d8b4e" stroke-width="4" stroke-linecap="round"/>
+    <path d="M32 34C22 33 15 26 14 16c10 0 18 6 20 15Z" fill="#6cc477"/>
+    <path d="M32 29c1-10 8-16 18-17 0 11-8 18-18 19Z" fill="#4eab62"/>
+    <path d="M22 54h20" stroke="#3d8b4e" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-shovel" viewBox="0 0 64 64">
+    <g transform="rotate(-36 32 32)">
+      <rect x="29" y="5" width="6" height="34" rx="3" fill="#9a6a43"/>
+      <rect x="27" y="2" width="10" height="9" rx="4" fill="#c58b52"/>
+      <path d="M20 36h24l-4 18c-1 4-5 7-8 7s-7-3-8-7Z" fill="#e4eceb" stroke="#63717a" stroke-width="2.5"/>
+      <path d="M32 38v20" stroke="#a8b7bb" stroke-width="2"/>
+    </g>
+  </symbol>
+  <symbol id="i-net" viewBox="0 0 64 64">
+    <g transform="rotate(-34 32 32)">
+      <rect x="30" y="34" width="5" height="24" rx="2.5" fill="#9a6a43"/>
+      <circle cx="32.5" cy="24" r="13" fill="#ffffff" fill-opacity=".72" stroke="#6f6258" stroke-width="3"/>
+      <path d="M22 28c2 12 19 12 21 0" fill="#ffffff" fill-opacity=".8" stroke="#998b7b" stroke-width="2"/>
+      <path d="M23 21h19M24 27h17M27 14l3 20M38 14l-3 20" stroke="#c4b9a8" stroke-width="1.4" fill="none"/>
+    </g>
+  </symbol>
+  <symbol id="i-carrot" viewBox="0 0 64 64">
+    <path d="M28 22c6-5 14-4 18 1-2 13-7 25-15 33-3 1-5-2-5-5 2-9 1-19 2-29Z" fill="#f58b3d"/>
+    <path d="M29 30l10 4M27 39l8 4M25 48l5 3" stroke="#c9662b" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <path d="M30 22c-6-2-9-8-8-14 5 1 9 4 11 10M34 20c2-7 8-12 14-12 0 7-4 12-10 15M26 21c-7 0-12-4-14-9 6-1 11 1 15 6" fill="#55b967"/>
+  </symbol>
+  <symbol id="i-tomato" viewBox="0 0 64 64">
+    <circle cx="32" cy="37" r="19" fill="#ef5445"/>
+    <path d="M32 18c-3-6-8-7-12-5 2 4 5 6 9 7h6c5-1 8-3 10-7-4-2-9-1-13 5Z" fill="#4fa85b"/>
+    <path d="M32 19v7" stroke="#3a7c45" stroke-width="3" stroke-linecap="round"/>
+    <path d="M22 31c3-4 8-6 13-5" fill="none" stroke="#ffb0a3" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="26" cy="36" r="1.8" fill="#59201d"/><circle cx="38" cy="36" r="1.8" fill="#59201d"/>
+    <path d="M28 43c2 2 6 2 8 0" fill="none" stroke="#7a2a22" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-pumpkin" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="39" rx="23" ry="18" fill="#f1973c"/>
+    <path d="M24 23c-7 6-8 25 0 32c-5-10-5-22 0-32ZM32 21c-7 8-7 27 0 36c7-9 7-28 0-36ZM40 23c7 6 8 25 0 32c5-10 5-22 0-32Z" fill="#d6762b" opacity=".65"/>
+    <path d="M32 21c0-6 2-10 5-12" stroke="#4f8d47" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <circle cx="26" cy="40" r="1.6" fill="#5b2e19"/><circle cx="38" cy="40" r="1.6" fill="#5b2e19"/>
+    <path d="M28 46c2 2 6 2 8 0" fill="none" stroke="#7a3b1f" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-crown" viewBox="0 0 64 64">
+    <path d="M10 46l4-24 12 10L32 12l6 20 12-10 4 24Z" fill="#ffd35c" stroke="#c88d23" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="12" y="44" width="40" height="8" rx="3" fill="#f0b53a"/>
+  </symbol>
+  <symbol id="i-coin" viewBox="0 0 64 64">
+    <circle cx="32" cy="32" r="24" fill="#ffd35c" stroke="#dfa633" stroke-width="3"/>
+    <path d="M32 15l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z" fill="#fff3c4" stroke="#d99a29" stroke-width="2" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-basket" viewBox="0 0 64 64">
+    <path d="M13 27h38l-5 23c-1 4-4 6-8 6H26c-4 0-7-2-8-6Z" fill="#df9a4f" stroke="#a56734" stroke-width="2.5"/>
+    <path d="M32 27c-1-10-7-15-13-15-4 0-7 2-9 5 5 1 9 4 12 10M32 27c1-10 7-15 13-15 4 0 7 2 9 5-5 1-9 4-12 10" fill="none" stroke="#a56734" stroke-width="3" stroke-linecap="round"/>
+    <path d="M21 36l2 13M32 35v14M43 36l-2 13" stroke="#b8793e" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-sparkle" viewBox="0 0 64 64">
+    <path d="M32 6c2 15 8 21 23 26-15 5-21 11-23 26-2-15-8-21-23-26 15-5 21-11 23-26Z" fill="#ffe27a" stroke="#e4b039" stroke-width="2.5" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-sound-on" viewBox="0 0 64 64">
+    <path d="M9 25h12l16-13v40L21 39H9Z" fill="currentColor"/>
+    <path d="M43 23c6 6 6 12 0 18M50 16c10 9 10 23 0 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-sound-off" viewBox="0 0 64 64">
+    <path d="M9 25h12l16-13v40L21 39H9Z" fill="currentColor"/>
+    <path d="M43 24l14 16M57 24 43 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-help" viewBox="0 0 64 64">
+    <path d="M23 24c0-6 4-10 10-10s10 4 10 9c0 8-10 8-10 16" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="33" cy="47" r="3.2" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-pause" viewBox="0 0 64 64">
+    <rect x="19" y="15" width="9" height="34" rx="4" fill="currentColor"/>
+    <rect x="36" y="15" width="9" height="34" rx="4" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-play" viewBox="0 0 64 64">
+    <path d="M22 13c0-3 3-5 6-3l25 19c3 2 3 6 0 8L28 56c-3 2-6 0-6-3Z" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-camera" viewBox="0 0 64 64">
+    <rect x="8" y="18" width="48" height="32" rx="8" fill="none" stroke="currentColor" stroke-width="4"/>
+    <circle cx="32" cy="34" r="9" fill="none" stroke="currentColor" stroke-width="4"/>
+    <path d="M16 18l4-6h24l4 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-wheel" viewBox="0 0 64 64">
+    <circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="4"/>
+    <circle cx="32" cy="32" r="5" fill="currentColor"/>
+    <path d="M32 11v8M32 45v8M11 32h8M45 32h8M17 17l6 6M41 41l6 6M47 17l-6 6M23 41l-6 6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<div id="app">
+  <canvas id="scene" tabindex="-1" aria-label="跑跑菜园 3D 游戏画面"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div id="hud" class="hud is-hidden">
+    <div class="hud-top-left">
+      <div class="brand-chip"><span class="brand-mark"><svg class="icon"><use href="#i-leaf"></use></svg></span><span class="brand-text">跑跑菜园</span><span class="brand-tag">3D</span></div>
+      <div class="quest-card">
+        <div class="quest-head"><span class="quest-dot"></span><span>醒菜时刻</span><small>核心循环</small></div>
+        <ol class="loop-steps" id="loopSteps">
+          <li data-step="1"><b>1</b><span>Tab 拿铲子 · 滚轮切种子 · 左键种下</span></li>
+          <li data-step="2"><b>2</b><span>等它成熟，作物会自己醒来撒欢</span></li>
+          <li data-step="3"><b>3</b><span>Tab 换捕虫网，按住左键潜行接近</span></li>
+          <li data-step="4"><b>4</b><span>松开左键挥网抓回，3 秒内连抓叠倍率</span></li>
+        </ol>
+        <div class="quest-foot"><span class="quest-keys"><kbd>Tab</kbd> 工具轮盘</span><span class="quest-keys"><kbd>Shift</kbd> 切换疾跑</span></div>
+      </div>
+    </div>
+
+    <div class="hud-top-center">
+      <div class="stat-row">
+        <div class="stat-pill goal-pill" title="试玩目标：抓回 5 株醒菜">
+          <svg class="icon icon-star"><use href="#i-sparkle"></use></svg>
+          <span>抓回醒菜</span>
+          <strong><em id="goalCaught">0</em>/5</strong>
+          <span class="goal-pips" id="goalPips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="stat-pill" title="星币">
+          <svg class="icon icon-coin"><use href="#i-coin"></use></svg>
+          <span>星币</span><strong id="score">0</strong>
+        </div>
+        <div class="stat-pill" title="收成">
+          <svg class="icon"><use href="#i-basket"></use></svg>
+          <span>收成</span><strong id="caught">0</strong>
+        </div>
+        <div class="stat-pill" title="正在撒欢的作物">
+          <svg class="icon icon-sprout"><use href="#i-sprout"></use></svg>
+          <span>醒菜</span><strong id="awakeCount">0</strong>
+        </div>
+      </div>
+      <div id="coach" class="coach" role="status" aria-live="polite">靠近空土，左键种下第一颗种子。</div>
+      <div id="comboChip" class="combo-chip" aria-hidden="true">
+        <span id="comboText">连抓 ×2</span>
+        <i class="combo-bar"><b id="comboFill"></b></i>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <button id="soundBtn" class="icon-btn" type="button" aria-label="开关声音" title="开关声音 (M)"><svg class="icon"><use href="#i-sound-on"></use></svg></button>
+      <button id="helpBtn" class="icon-btn" type="button" aria-label="玩法说明" title="玩法说明"><svg class="icon"><use href="#i-help"></use></svg></button>
+      <button id="pauseBtn" class="icon-btn" type="button" aria-label="暂停" title="暂停 (P)"><svg class="icon"><use href="#i-pause"></use></svg></button>
+    </div>
+
+    <div id="banner" class="banner" role="status" aria-live="polite">
+      <div class="banner-main" id="bannerMain"></div>
+      <div class="banner-sub" id="bannerSub"></div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <div id="reticle" class="reticle is-hidden" aria-hidden="true"><i></i></div>
+    <div id="stealthChip" class="stealth-chip is-hidden">潜行中 · 松开左键挥网</div>
+
+    <div id="actionHint" class="action-hint is-hidden"></div>
+
+    <div class="seed-dock">
+      <div id="seedbar" class="seedbar" aria-label="工具与种子栏">
+        <button id="toolBadge" class="tool-badge" type="button" title="Tab 打开工具轮盘">
+          <span class="tool-badge-icon"><svg class="icon"><use id="toolIconUse" href="#i-shovel"></use></svg></span>
+          <span class="tool-badge-text"><em id="toolName">铲子</em><small id="toolSub">滚轮选种子</small></span>
+        </button>
+        <span class="seed-divider" aria-hidden="true"></span>
+        <div id="seedList" class="seed-list">
+          <button class="seed-slot is-active" data-seed="carrot" type="button" title="胡萝卜种子：成长 7 秒">
+            <span class="seed-key">1</span>
+            <svg class="icon seed-icon"><use href="#i-carrot"></use></svg>
+            <span class="seed-name">胡萝卜</span><small>7s · 12</small>
+          </button>
+          <button class="seed-slot" data-seed="tomato" type="button" title="番茄种子：成长 8.5 秒">
+            <span class="seed-key">2</span>
+            <svg class="icon seed-icon"><use href="#i-tomato"></use></svg>
+            <span class="seed-name">番茄</span><small>8.5s · 20</small>
+          </button>
+          <button class="seed-slot" data-seed="pumpkin" type="button" title="南瓜种子：成长 10 秒">
+            <span class="seed-key">3</span>
+            <svg class="icon seed-icon"><use href="#i-pumpkin"></use></svg>
+            <span class="seed-name">南瓜</span><small>10s · 34</small>
+          </button>
+        </div>
+      </div>
+      <div id="seedHint" class="seed-hint">滚轮 切换种子 · 左键 一步种下</div>
+    </div>
+
+    <div class="hud-bottom-left">
+      <div class="mode-chip" id="moveModeChip">走路</div>
+      <div class="key-hints"><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 切换疾跑 / 走路</span><span><kbd>鼠标</kbd> 镜头</span></div>
+    </div>
+
+    <div class="hud-bottom-right">
+      <button id="tabBtn" class="tab-btn" type="button" title="Tab 打开工具轮盘">
+        <span class="tab-icon"><svg class="icon"><use id="tabIconUse" href="#i-shovel"></use></svg></span>
+        <span class="tab-key">Tab</span>
+      </button>
+      <div class="tab-caption">工具轮盘</div>
+    </div>
+
+    <button id="lookFallback" class="look-fallback is-hidden" type="button" title="点击重新锁定鼠标视角">鼠标视角未锁定：点击这里重新锁定 · 或按住右键拖动</button>
+    <div id="floatLayer" class="float-layer" aria-hidden="true"></div>
+  </div>
+
+  <div id="wheelOverlay" class="overlay wheel-overlay" aria-hidden="true">
+    <div class="wheel-backdrop"></div>
+    <div class="wheel-center" role="dialog" aria-modal="true" aria-label="工具轮盘">
+      <div class="eyebrow wheel-eyebrow"><span class="eyebrow-dot"></span>工具轮盘</div>
+      <div class="wheel-ring" aria-hidden="true"></div>
+      <div class="wheel-options">
+        <button class="wheel-item is-current" data-tool="shovel" type="button">
+          <span class="wheel-item-icon"><svg class="icon"><use href="#i-shovel"></use></svg></span>
+          <strong>铲子</strong>
+          <small>选种子 · 一步种下</small>
+          <span class="wheel-current">当前</span>
+        </button>
+        <button class="wheel-item" data-tool="net" type="button">
+          <span class="wheel-item-icon"><svg class="icon"><use href="#i-net"></use></svg></span>
+          <strong>捕虫网</strong>
+          <small>潜行 · 抓捕醒菜</small>
+          <span class="wheel-current">当前</span>
+        </button>
+      </div>
+      <div class="wheel-hint"><kbd>点击</kbd> 选择工具 · <kbd>Tab</kbd> / <kbd>Esc</kbd> 关闭</div>
+    </div>
+  </div>
+
+  <div id="titleOverlay" class="overlay title-overlay show" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
+    <div class="title-panel">
+      <button id="titleSoundBtn" class="icon-btn title-sound" type="button" aria-label="开关声音" title="开关声音"><svg class="icon"><use href="#i-sound-on"></use></svg></button>
+      <div class="eyebrow"><span class="eyebrow-dot"></span>星布谷地 · 种植玩法概念原型 3D</div>
+      <h1 id="gameTitle">跑跑菜园</h1>
+      <p class="tagline">种下去，等它熟——<br>等等，它怎么长腿跑了？！</p>
+      <div class="loop-row" aria-label="核心循环">
+        <span class="loop-pill">播种</span><span class="loop-arrow">→</span>
+        <span class="loop-pill">成熟</span><span class="loop-arrow">→</span>
+        <span class="loop-pill hot">醒菜时刻</span><span class="loop-arrow">→</span>
+        <span class="loop-pill">捕虫网抓回</span><span class="loop-arrow">→</span>
+        <span class="loop-pill">收成</span>
+      </div>
+      <div class="controls-grid title-controls">
+        <div class="ctrl"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>移动</span></div>
+        <div class="ctrl"><span class="keys"><kbd>鼠标</kbd></span><span>控制镜头（点击画面锁定）</span></div>
+        <div class="ctrl"><span class="keys"><kbd>Shift</kbd></span><span>切换 疾跑 / 走路</span></div>
+        <div class="ctrl"><span class="keys"><kbd>Tab</kbd></span><span>工具轮盘：铲子 / 捕虫网</span></div>
+        <div class="ctrl"><span class="keys"><kbd>滚轮</kbd></span><span>拿铲子时切换三种种子</span></div>
+        <div class="ctrl"><span class="keys"><kbd>左键</kbd></span><span>一步种下 · 挥网</span></div>
+        <div class="ctrl wide"><span class="keys"><kbd>捕虫网</kbd></span><span>点按 = 直接挥网　·　按住 = 潜行慢走，松开时挥网</span></div>
+      </div>
+      <p class="title-note">作物成熟后会自己醒来、长出小腿在菜地里撒欢。按住左键潜行靠近，再松开左键，用捕虫网把它们请回篮子。</p>
+      <button id="startBtn" class="primary-btn" type="button"><span>开始种地</span><i class="btn-spark">✦</i></button>
+      <p class="title-foot">键鼠操作 · 非官方概念原型 · 不提取游戏原始素材</p>
+    </div>
+  </div>
+
+  <div id="pauseOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" aria-hidden="true">
+    <div class="panel small-panel">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>歇一会儿</div>
+      <h2 id="pauseTitle">菜园小憩</h2>
+      <div class="stats" id="pauseStats"></div>
+      <div class="btn-row">
+        <button id="resumeBtn" class="primary-btn" type="button">继续种地</button>
+        <button id="pauseHelpBtn" class="ghost-btn" type="button">玩法说明</button>
+        <button id="restartBtn" class="ghost-btn" type="button">重新开始</button>
+      </div>
+      <p class="title-foot">按 <kbd>P</kbd> 也可以继续</p>
+    </div>
+  </div>
+
+  <div id="helpOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle" aria-hidden="true">
+    <div class="panel help-panel">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>菜园小知识</div>
+      <h2 id="helpTitle">这些家伙可不好抓</h2>
+      <div class="help-grid">
+        <div class="help-card"><div class="help-icon"><svg class="icon"><use href="#i-carrot"></use></svg></div><div><h3>胡萝卜</h3><p>蹦蹦跳跳，跑急了会累。耐力一般，适合练手。</p></div></div>
+        <div class="help-card"><div class="help-icon"><svg class="icon"><use href="#i-tomato"></use></svg></div><div><h3>番茄</h3><p>突然一阵猛冲，然后原地大喘气。趁它停住再挥网。</p></div></div>
+        <div class="help-card"><div class="help-icon"><svg class="icon"><use href="#i-pumpkin"></use></svg></div><div><h3>南瓜</h3><p>平时慢吞吞，受惊会突然翻滚加速。值钱，但费耐心。</p></div></div>
+        <div class="help-card king"><div class="help-icon"><svg class="icon"><use href="#i-crown"></use></svg></div><div><h3>梦幻果王</h3><p>抓回 5 株醒菜后现身。要命中两次才能收服，第二次才是真正的捕捉。</p></div></div>
+      </div>
+      <div class="help-columns">
+        <ul class="help-tips">
+          <li><b>铲子</b>：靠近空土，左键直接把当前种子种下，不用先挖坑。滚轮 / 1 2 3 切换种子。</li>
+          <li><b>捕虫网</b>：点按左键直接挥网；按住左键先进入潜行，潜行时移动更慢但作物更难发现你，<b>松开左键时挥网</b>。</li>
+          <li><b>发现与逃跑</b>：醒来的作物看到你会逃跑，跑累了会喘气放慢。偷偷靠近，松开左键一网兜住。</li>
+          <li><b>连抓</b>：3 秒内连续抓回会叠加星币倍率，最高 ×5。</li>
+          <li><b>软失败</b>：40 秒内没抓到的作物会自己钻回土里；种子不亏，这一轮只是少了收成。</li>
+        </ul>
+        <div class="help-keycard">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>移动</span></div>
+          <div><kbd>鼠标</kbd><span>镜头</span></div>
+          <div><kbd>Shift</kbd><span>切换疾跑 / 走路</span></div>
+          <div><kbd>Tab</kbd><span>铲子 / 捕虫网</span></div>
+          <div><kbd>滚轮</kbd><span>切换种子（铲子）</span></div>
+          <div><kbd>P</kbd><span>暂停 / 继续</span></div>
+          <div><kbd>M</kbd><span>静音</span></div>
+        </div>
+      </div>
+      <button id="helpCloseBtn" class="primary-btn" type="button">知道了</button>
+    </div>
+  </div>
+
+  <div id="fatal" class="fatal is-hidden" role="alert"></div>
+  <pre id="selftest" hidden></pre>
+  <pre id="errlog" hidden></pre>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
