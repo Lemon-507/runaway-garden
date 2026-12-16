@@ -89,6 +89,20 @@
 - 3D 依赖：Three.js r159（本地 `3d/vendor/three.min.js`，许可证见 `3d/vendor/LICENSE-three.txt`）。
 - 仓库不包含 `videos/` 下的实机参考录像与 Bug 录屏（体积大，且包含游戏原始画面）；这些文件只保留在本地工作区，并已写入 `.gitignore`。
 
+## GitHub Pages 部署
+
+- 在线试玩地址：<https://lemon-507.github.io/runaway-garden/>
+- GitHub Pages 发布的是 `gh-pages` 分支根目录，该分支只包含 `3d/` 目录的内容，所以打开在线地址直接进入 3D 游戏。
+- `main` 分支是完整项目（2D 原型、3D 原型、设计文档、预览图与调研笔记）。
+- 以后修改 3D 原型后，可这样同步发布：
+
+  ```powershell
+  git add .
+  git commit -m "更新 3D 原型"
+  git push origin main
+  git subtree push --prefix 3d origin gh-pages
+  ```
+
 ## 迁移记录
 
 - 原工作区：`D:\DeepSeek\workspace\runaway-garden`
