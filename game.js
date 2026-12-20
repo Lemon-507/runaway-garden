@@ -1,5 +1,5 @@
 /* ============================================================
-   跑跑菜园 3D — 星布谷地 · 种植玩法概念原型
+   逃跑的作物 3D — 星布谷地 · 种植玩法概念原型
    单页 Three.js 原型（本地 vendor/three.r159，无外部资源请求）
    ============================================================ */
 (() => {
@@ -37,16 +37,15 @@
     soundBtn: $('soundBtn'), titleSoundBtn: $('titleSoundBtn'), helpBtn: $('helpBtn'), pauseBtn: $('pauseBtn'), tabBtn: $('tabBtn'), toolBadge: $('toolBadge'),
     toolIconUse: $('toolIconUse'), tabIconUse: $('tabIconUse'), toolName: $('toolName'), toolSub: $('toolSub'),
     seedList: $('seedList'), seedSlots: Array.from(document.querySelectorAll('.seed-slot')), seedHint: $('seedHint'),
-    score: $('score'), caught: $('caught'), awakeCount: $('awakeCount'), goalCaught: $('goalCaught'), goalPips: $('goalPips'),
+    meteorCount: $('meteorCount'), taggedCount: $('taggedCount'), plainCount: $('plainCount'),
     loopSteps: Array.from(document.querySelectorAll('#loopSteps li')),
-    comboChip: $('comboChip'), comboText: $('comboText'), comboFill: $('comboFill'),
+    escapeChip: $('escapeChip'), escapeText: $('escapeText'), escapeFill: $('escapeFill'),
     banner: $('banner'), bannerMain: $('bannerMain'), bannerSub: $('bannerSub'), toast: $('toast'), coach: $('coach'),
-    actionHint: $('actionHint'), reticle: $('reticle'), stealthChip: $('stealthChip'), moveModeChip: $('moveModeChip'), lookFallback: $('lookFallback'),
+    actionHint: $('actionHint'), reticle: $('reticle'), moveModeChip: $('moveModeChip'), lookFallback: $('lookFallback'),
     wheelItems: Array.from(document.querySelectorAll('.wheel-item')),
     pauseStats: $('pauseStats'), floatLayer: $('floatLayer'), fatal: $('fatal'), selftest: $('selftest'), errlog: $('errlog'),
   };
   const soundUses = [ui.soundBtn, ui.titleSoundBtn].map((btn) => btn.querySelector('use'));
-  const goalPipEls = ui.goalPips ? Array.from(ui.goalPips.children) : [];
 
   /* ------------------------------------------------------------
      Constants
@@ -54,56 +53,42 @@
   const SEED_ORDER = ['carrot', 'tomato', 'pumpkin'];
   const SEEDS = {
     carrot: {
-      type: 'carrot', name: '胡萝卜', grow: 7.0, value: 12, icon: '#i-carrot',
-      wanderSpeed: 0.95, fleeSpeed: 2.35, dashSpeed: 0, dashTime: 0, dashCooldown: 0, rollSpeed: 0, rollTime: 0, rollCooldown: 0,
-      hop: 0.11, bounce: 8.5, radius: 0.34,
+      type: 'carrot', name: '胡萝卜', grow: 7.0, icon: '#i-carrot', radius: 0.34,
     },
     tomato: {
-      type: 'tomato', name: '番茄', grow: 8.5, value: 20, icon: '#i-tomato',
-      wanderSpeed: 0.82, fleeSpeed: 2.1, dashSpeed: 4.4, dashTime: 0.38, dashCooldown: 1.25, rollSpeed: 0, rollTime: 0, rollCooldown: 0,
-      hop: 0.055, bounce: 6.5, radius: 0.38,
+      type: 'tomato', name: '番茄', grow: 8.5, icon: '#i-tomato', radius: 0.38,
     },
     pumpkin: {
-      type: 'pumpkin', name: '南瓜', grow: 10.0, value: 34, icon: '#i-pumpkin',
-      wanderSpeed: 0.68, fleeSpeed: 1.7, dashSpeed: 0, dashTime: 0, dashCooldown: 0, rollSpeed: 3.55, rollTime: 0.5, rollCooldown: 3.2,
-      hop: 0.035, bounce: 5.0, radius: 0.46,
+      type: 'pumpkin', name: '南瓜', grow: 10.0, icon: '#i-pumpkin', radius: 0.46,
     },
   };
-  const KING_DEF = {
-    type: 'king', name: '梦幻果王', grow: 2.6, value: 120, icon: '#i-crown',
-    wanderSpeed: 0.55, fleeSpeed: 1.5, dashSpeed: 0, dashTime: 0, dashCooldown: 0, rollSpeed: 0, rollTime: 0, rollCooldown: 0,
-    hop: 0.04, bounce: 4.2, radius: 0.58, hits: 2,
-  };
-  const MAX_RUNNERS = 3;
   const PLANT_RANGE = 2.65;
-  const RUN_RADIUS = 6.15;
-  const RUN_ESCAPE_TIME = 40;
-  const KING_ESCAPE_TIME = 46;
+  const HARVEST_RANGE = 2.65;
+  const SCARECROW_RANGE = 2.0;
+  const SCARECROW_POS = { x: 4.6, z: 4.7 };
+  const DEMO_ESCAPE_CHANCE = 0.30;
+  const DEMO_ESCAPE_SESSION_LIMIT = 2;
+  const MAX_ACTIVE_ESCAPES = 1;
+  const ESCAPE_TIMEOUT = 60;
+  const ESCAPE_LEASH_CELLS = 5;
+  const ESCAPE_SPEED = 2.15;
+  const ESCAPE_WANDER_SPEED = 0.62;
+  const ESCAPE_FLEE_DISTANCE = 4.8;
+  const PLOT_GRID = { x: 1.7, z: 1.85 };
   const NET_RANGE = 2.3;
   const NET_CONE_DOT = 0.18;
-  const COMBO_WINDOW = 3.2;
-  const COMBO_MAX = 5;
   const WALK_SPEED = 3.15;
   const SPRINT_SPEED = 4.95;
-  const SNEAK_SPEED = 1.55;
-  const SNEAK_HOLD_DELAY = 0.18;
-  const DETECT_SNEAK = 1.45;
-  const DETECT_WALK = 4.3;
-  const DETECT_SPRINT = 6.0;
-  const NOTICE_TIME = 0.22;
-  const WAKE_DELAY = 0.85;
   const NET_SWING_DUR = 0.36;
   const NET_HIT_TIME = 0.12;
   const PLOT_TOP = 0.16;
-  const PLOT_SIZE = 1.12;
-  const FARM_CENTER = { x: 0, z: 0 };
   const BOUNDS = { minX: -11.5, maxX: 6.1, minZ: -9.0, maxZ: 10.5 };
   const START_POS = new THREE.Vector3(0, 0, 4.0);
   const PLAYER_RADIUS = 0.36;
   const PLOT_POSITIONS = [];
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 4; c++) {
-      PLOT_POSITIONS.push({ x: (c - 1.5) * 1.7, z: (r - 1) * 1.85 });
+      PLOT_POSITIONS.push({ x: (c - 1.5) * PLOT_GRID.x, z: (r - 1) * PLOT_GRID.z });
     }
   }
 
@@ -142,9 +127,6 @@
     tool: 'shovel',
     seedIndex: 0,
     sprintMode: false,
-    sneaking: false,
-    netHold: false,
-    netHoldStart: 0,
     swing: { active: false, t: 0, hitDone: false },
     plantAnim: { active: false, t: 0, dur: 0.48, yaw: 0 },
     player: {
@@ -153,7 +135,6 @@
     },
     camera: { yaw: 0, pitch: 0.30, dist: 6.0, fov: 55 },
     keys: new Set(),
-    window: { x: 1, y: 1 },
     pointerLocked: false,
     pointerFailed: false,
     lastLockErrorToast: 0,
@@ -164,28 +145,22 @@
     currentStep: 0,
     actionHintCache: '__init__',
     coachCache: '',
-    seedHintCache: '',
-    toolCache: '',
-    score: 0,
-    caught: 0,
-    escaped: 0,
     planted: 0,
-    comboCount: 0,
-    comboT: 0,
-    bestCombo: 0,
-    goalDone: false,
-    sessions: 0,
+    plainHarvests: 0,
+    taggedHarvests: 0,
+    meteors: 0,
+    escapesTriggered: 0,
+    escapeTimeouts: 0,
     runners: [],
+    settled: [],
+    celebrations: [],
     particles: [],
-    king: { active: false, pending: false, spawnAt: 0, nextAt: 5, caught: 0 },
-    flags: { firstPlant: false, firstWake: false, firstCatch: false, firstEscape: false, firstSneak: false, firstKing: false },
-    best: parseInt(loadPref('rg3dBest') || '0', 10) || 0,
+    scarecrow: { calm: false },
+    forceNextHarvest: null,
+    flags: { firstPlant: false, firstHarvest: false, firstEscape: false, firstCatch: false, firstTimeout: false, firstScarecrow: false },
     muted: loadPref('rg3dMuted') === '1',
     timers: { banner: 0, toast: 0, coach: 0 },
-    bannerActive: false,
     shake: 0,
-    lastAlertSound: -9,
-    lastKingFullToast: -9,
     lastFrame: 0,
   };
 
@@ -203,6 +178,7 @@
     firefliesPhase: null,
     fire: null,
     fireLight: null,
+    scarecrow: null,
     sunSprite: null,
     sun: null,
   };
@@ -321,27 +297,31 @@
     return t;
   }
 
-  function makeAlertTexture() {
+  function makeStarMarkTexture() {
     return makeCanvasTexture(128, (g, s) => {
       g.clearRect(0, 0, s, s);
-      g.shadowColor = 'rgba(30,20,0,.4)';
-      g.shadowBlur = 12;
+      g.shadowColor = 'rgba(119,81,8,.5)';
+      g.shadowBlur = 16;
       g.shadowOffsetY = 4;
-      g.fillStyle = '#ffe06a';
+      g.fillStyle = '#ffe276';
+      g.strokeStyle = '#fff8d4';
+      g.lineWidth = 5;
       g.beginPath();
-      g.arc(s / 2, s / 2, 46, 0, Math.PI * 2);
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5;
+        const r = i % 2 ? 22 : 49;
+        const x = s / 2 + Math.cos(a) * r;
+        const y = s / 2 + Math.sin(a) * r;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.closePath();
       g.fill();
-      g.shadowColor = 'transparent';
-      g.lineWidth = 7;
-      g.strokeStyle = '#fff6c8';
-      g.beginPath();
-      g.arc(s / 2, s / 2, 42, 0, Math.PI * 2);
       g.stroke();
-      g.fillStyle = '#5d3d10';
-      g.font = '900 76px "Microsoft YaHei", sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText('!', s / 2, s / 2 + 5);
+      g.shadowColor = 'transparent';
+      g.fillStyle = 'rgba(255,255,255,.86)';
+      g.beginPath();
+      g.arc(s / 2 - 12, s / 2 - 14, 7, 0, Math.PI * 2);
+      g.fill();
     });
   }
 
@@ -847,6 +827,125 @@
     colliders.push({ x: g.position.x, z: g.position.z, r: 0.52, kind: 'fire' });
   }
 
+  function makeScarecrowLabelTexture(calm) {
+    return makeCanvasTexture(256, (g, s) => {
+      g.clearRect(0, 0, s, s);
+      const w = 210, h = 88;
+      const x = (s - w) / 2, y = (s - h) / 2;
+      g.fillStyle = calm ? 'rgba(207, 246, 226, .96)' : 'rgba(255, 239, 197, .96)';
+      g.strokeStyle = calm ? '#4a8d67' : '#bd8733';
+      g.lineWidth = 8;
+      roundRectPath(g, x, y, w, h, 34);
+      g.fill();
+      g.stroke();
+      g.fillStyle = calm ? '#24593e' : '#694614';
+      g.font = '900 42px "Microsoft YaHei", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(calm ? '平静 · 开' : '平静 · 关', s / 2, s / 2 + 3);
+    });
+  }
+
+  function buildScarecrow() {
+    const g = new THREE.Group();
+    g.position.set(SCARECROW_POS.x, 0.02, SCARECROW_POS.z);
+    g.rotation.y = -0.24;
+
+    const wood = new THREE.MeshStandardMaterial({ color: 0x8e603d, roughness: 0.92 });
+    const woodDark = new THREE.MeshStandardMaterial({ color: 0x68462f, roughness: 0.96 });
+    const cloth = new THREE.MeshStandardMaterial({ color: 0xe6c98f, roughness: 0.95 });
+    const clothDark = new THREE.MeshStandardMaterial({ color: 0xb9895d, roughness: 0.95 });
+    const straw = new THREE.MeshStandardMaterial({ color: 0xe0b650, roughness: 0.96 });
+    const faceMat = new THREE.MeshStandardMaterial({ color: 0xd7ad79, roughness: 0.94 });
+    const dark = new THREE.MeshBasicMaterial({ color: 0x3b2a21 });
+
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 1.55, 7), woodDark);
+    post.position.y = 0.78;
+    post.castShadow = true;
+    g.add(post);
+
+    const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.25, 6), wood);
+    crossbar.rotation.z = Math.PI / 2;
+    crossbar.position.y = 1.16;
+    crossbar.castShadow = true;
+    g.add(crossbar);
+
+    const coat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.72, 10, 1, true), cloth);
+    coat.position.y = 0.82;
+    coat.castShadow = true;
+    g.add(coat);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 10), faceMat);
+    head.position.y = 1.53;
+    head.scale.set(1, 0.94, 0.94);
+    head.castShadow = true;
+    g.add(head);
+
+    [-1, 1].forEach((s) => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5), dark);
+      eye.position.set(s * 0.078, 1.57, 0.205);
+      g.add(eye);
+    });
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.024, 0.024), dark);
+    mouth.position.set(0, 1.45, 0.22);
+    mouth.rotation.z = 0.08;
+    g.add(mouth);
+
+    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.045, 12), straw);
+    hatBrim.position.y = 1.72;
+    hatBrim.castShadow = true;
+    g.add(hatBrim);
+    const hatTop = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.32, 12), straw);
+    hatTop.position.y = 1.88;
+    hatTop.rotation.z = -0.12;
+    hatTop.castShadow = true;
+    g.add(hatTop);
+
+    [-1, 1].forEach((s) => {
+      const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.3, 3, 6), clothDark);
+      sleeve.rotation.z = Math.PI / 2 + s * 0.12;
+      sleeve.position.set(s * 0.54, 1.12, 0);
+      sleeve.castShadow = true;
+      g.add(sleeve);
+      const hand = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.28, 7), straw);
+      hand.rotation.z = -s * Math.PI / 2;
+      hand.position.set(s * 0.86, 1.1, 0);
+      hand.castShadow = false;
+      g.add(hand);
+    });
+
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.2, 5), straw);
+      tuft.position.set(Math.cos(a) * 0.28, 0.47, Math.sin(a) * 0.2);
+      tuft.rotation.z = Math.cos(a) * 0.45;
+      tuft.rotation.x = Math.sin(a) * 0.45;
+      g.add(tuft);
+    }
+
+    const offTex = makeScarecrowLabelTexture(false);
+    const calmTex = makeScarecrowLabelTexture(true);
+    const label = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: offTex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+    }));
+    label.scale.set(1.45, 0.66, 1);
+    label.position.set(0, 2.38, 0);
+    label.renderOrder = 11;
+    g.add(label);
+
+    scene.add(g);
+    world.scarecrow = { group: g, label, calmTex, offTex };
+    updateScarecrowVisual();
+  }
+
+  function updateScarecrowVisual() {
+    const sc = world.scarecrow;
+    if (!sc) return;
+    const calm = state.scarecrow.calm;
+    sc.label.material.map = calm ? sc.calmTex : sc.offTex;
+    sc.label.material.needsUpdate = true;
+  }
+
   function buildFireflies() {
     const count = 150;
     const pos = new Float32Array(count * 3);
@@ -903,6 +1002,7 @@
     buildFlowers();
     buildPath();
     buildCampfire();
+    buildScarecrow();
     buildFireflies();
   }
 
@@ -1167,30 +1267,27 @@
     char.root.position.copy(p.pos);
     char.root.rotation.y = p.yaw;
     const moving = p.moving && !noState;
-    const sneaking = !isTitle && state.sneaking;
     const usingNet = !isTitle && state.swing.active;
     const usingPlant = !isTitle && state.plantAnim.active;
     const phase = p.walkPhase;
     const speedFactor = clamp(p.speed / SPRINT_SPEED, 0, 1);
-    const legAmp = sneaking ? 0.32 : (0.52 + speedFactor * 0.25);
-    const legFreq = sneaking ? 1 : (moving ? 1 : 0.4);
+    const legAmp = 0.52 + speedFactor * 0.25;
     const legSwing = Math.sin(phase) * legAmp * (moving ? 1 : 0.25);
     if (char.legs) {
-      char.legs[0].root.rotation.x = legSwing + (sneaking ? 0.26 : 0);
-      char.legs[1].root.rotation.x = -legSwing + (sneaking ? 0.26 : 0);
+      char.legs[0].root.rotation.x = legSwing;
+      char.legs[1].root.rotation.x = -legSwing;
     }
     const bob = moving ? Math.abs(Math.sin(phase)) * 0.035 : Math.sin(state.ambientTime * 2.1) * 0.012;
-    const crouch = sneaking ? 1 : 0;
-    char.upper.position.y = char.upperBaseY - crouch * 0.19 + bob;
-    char.upper.rotation.x = crouch * 0.24 + (usingPlant ? Math.sin(clamp(state.plantAnim.t / state.plantAnim.dur, 0, 1) * Math.PI) * 0.18 : 0);
+    char.upper.position.y = char.upperBaseY + bob;
+    char.upper.rotation.x = usingPlant ? Math.sin(clamp(state.plantAnim.t / state.plantAnim.dur, 0, 1) * Math.PI) * 0.18 : 0;
     char.upper.rotation.z = Math.sin(phase) * (moving ? 0.045 : 0.008);
     char.upper.rotation.y = 0;
     if (char.head) {
-      char.head.rotation.x = -crouch * 0.14;
+      char.head.rotation.x = 0;
       char.head.rotation.z = Math.sin(state.ambientTime * 1.4) * 0.01;
     }
 
-    char.arms.left.root.rotation.x = -legSwing * 0.65 - (sneaking ? 0.35 : 0);
+    char.arms.left.root.rotation.x = -legSwing * 0.65;
     char.arms.left.root.rotation.z = 0.08;
     let armR = legSwing * 0.6 - 0.06;
     let shovelRx = 0.16;
@@ -1200,9 +1297,8 @@
     char.upper.rotation.z += 0;
     if (!isTitle) {
       if (state.tool === 'net') {
-        armR = -0.42 - (sneaking ? 0.38 : 0);
+        armR = -0.42;
         netRx = -1.02;
-        if (sneaking) netRx = -1.2;
         if (usingNet) {
           const t = clamp(state.swing.t / NET_SWING_DUR, 0, 1);
           const sw = Math.sin(t * Math.PI);
@@ -1253,8 +1349,6 @@
     tomatoDark: new THREE.MeshStandardMaterial({ color: 0xd34235, roughness: 0.72 }),
     pumpkin: new THREE.MeshStandardMaterial({ color: 0xee8a34, roughness: 0.78 }),
     pumpkinDark: new THREE.MeshStandardMaterial({ color: 0xd67528, roughness: 0.82 }),
-    gold: new THREE.MeshStandardMaterial({ color: 0xf9cf63, roughness: 0.55, metalness: 0.18 }),
-    goldDark: new THREE.MeshStandardMaterial({ color: 0xd59d2e, roughness: 0.62, metalness: 0.15 }),
     cream: new THREE.MeshStandardMaterial({ color: 0xf2e7cd, roughness: 0.92 }),
     boot: new THREE.MeshStandardMaterial({ color: 0x6f5039, roughness: 0.95 }),
     eye: new THREE.MeshBasicMaterial({ color: 0x2a1f26 }),
@@ -1272,18 +1366,18 @@
     leafCone: new THREE.ConeGeometry(0.06, 0.28, 5),
     miniLeaf: new THREE.ConeGeometry(0.055, 0.22, 5),
   };
-  let alertMaterial = null;
+  let starMarkMaterial = null;
   let plotHighlightMesh = null;
   let plotHighlightTex = null;
   let cropIdCounter = 0;
 
-  function getAlertMaterial() {
-    if (!alertMaterial) {
-      alertMaterial = new THREE.SpriteMaterial({
-        map: makeAlertTexture(), transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+  function getStarMarkMaterial() {
+    if (!starMarkMaterial) {
+      starMarkMaterial = new THREE.SpriteMaterial({
+        map: makeStarMarkTexture(), transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
       });
     }
-    return alertMaterial;
+    return starMarkMaterial;
   }
 
   function makeCropFace() {
@@ -1330,7 +1424,7 @@
     return { legs, roots };
   }
 
-  function createCropVisual(type, isKing) {
+  function createCropVisual(type) {
     const group = new THREE.Group();
     const sprout = new THREE.Group();
     sprout.position.y = 0.03;
@@ -1352,7 +1446,7 @@
     const adult = new THREE.Group();
     bodyRig.add(adult);
     let face = null;
-    const isPumpkinLike = type === 'pumpkin' || type === 'king';
+    const isPumpkinLike = type === 'pumpkin';
     if (type === 'carrot') {
       const root = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.62, 12), cropMats.carrot);
       root.rotation.x = Math.PI;
@@ -1413,8 +1507,8 @@
       face = makeCropFace();
       face.position.set(0, 0.37, 0.31);
     } else if (isPumpkinLike) {
-      const mainMat = isKing ? cropMats.gold : cropMats.pumpkin;
-      const lobeMat = isKing ? cropMats.goldDark : cropMats.pumpkinDark;
+      const mainMat = cropMats.pumpkin;
+      const lobeMat = cropMats.pumpkinDark;
       const body = new THREE.Mesh(new THREE.SphereGeometry(0.33, 18, 13), mainMat);
       body.position.y = 0.36;
       body.scale.set(1, 0.8, 1);
@@ -1433,25 +1527,8 @@
       stem.rotation.z = 0.26;
       stem.castShadow = true;
       adult.add(stem);
-      if (isKing) {
-        const crown = new THREE.Group();
-        crown.position.set(0, 0.86, 0);
-        crown.rotation.z = -0.1;
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.11, 8), cropMats.goldDark);
-        band.castShadow = true;
-        crown.add(band);
-        for (let i = 0; i < 5; i++) {
-          const a = (i / 5) * Math.PI * 2;
-          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.2, 5), cropMats.gold);
-          spike.position.set(Math.cos(a) * 0.14, 0.13, Math.sin(a) * 0.14);
-          spike.castShadow = true;
-          crown.add(spike);
-        }
-        adult.add(crown);
-      }
       face = makeCropFace();
-      face.position.set(0, 0.37, isKing ? 0.36 : 0.34);
-      face.scale.setScalar(isKing ? 1.08 : 1);
+      face.position.set(0, 0.37, 0.34);
     }
     if (face) {
       face.visible = false;
@@ -1459,35 +1536,32 @@
     }
     const legsParts = makeCropLegs();
     group.add(legsParts.legs);
-    const alert = new THREE.Sprite(getAlertMaterial());
-    alert.scale.set(isKing ? 0.44 : 0.34, isKing ? 0.44 : 0.34, 1);
-    alert.position.y = isKing ? 1.35 : 1.05;
-    alert.visible = false;
-    alert.renderOrder = 10;
-    group.add(alert);
-    if (isKing) group.scale.setScalar(1.16);
+    const starMark = new THREE.Sprite(getStarMarkMaterial());
+    starMark.scale.set(0.34, 0.34, 1);
+    starMark.position.y = 1.08;
+    starMark.visible = false;
+    starMark.renderOrder = 10;
+    group.add(starMark);
     group.traverse((o) => {
       if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; }
     });
-    return { group, sprout, bodyRig, adult, face, legs: legsParts.legs, legRoots: legsParts.roots, alert, isKing };
+    return { group, sprout, bodyRig, adult, face, legs: legsParts.legs, legRoots: legsParts.roots, starMark };
   }
 
   function createCrop(type, plot, opts) {
-    const isKing = type === 'king';
-    const def = isKing ? KING_DEF : SEEDS[type];
-    const parts = createCropVisual(type, isKing);
+    const def = SEEDS[type];
+    const parts = createCropVisual(type);
     const group = parts.group;
     group.position.set(plot.x, PLOT_TOP, plot.z);
     group.rotation.y = rand(-0.38, 0.38);
     scene.add(group);
     const crop = {
-      id: ++cropIdCounter, type, def, name: def.name, plot, isKing, group, parts,
-      age: 0, growTime: (opts && opts.growTime) || def.grow, readyAt: 0, mature: false, awake: false,
+      id: ++cropIdCounter, type, def, name: def.name, plot, group, parts,
+      age: 0, growTime: (opts && opts.growTime) || def.grow, mature: false,
+      stage: 'plot', homeX: plot.x, homeZ: plot.z,
       x: plot.x, z: plot.z, tx: plot.x, tz: plot.z, vx: 0, vz: 0,
-      notice: 0, alerted: false, alertHold: 0, stunT: 0, tiredT: 0, fleeT: 0,
-      dashT: 0, dashCd: rand(0.3, 1.1), rollT: 0, rollCd: rand(1.2, 3.0),
       nextWanderAt: 0, waitT: 0, phase: Math.random() * 6, yaw: group.rotation.y,
-      escapeAt: 0, hitCount: 0, hitFlash: 0, wasKingHit: false,
+      escapeEndsAt: 0,
     };
     crop.baseYaw = group.rotation.y;
     plot.crop = crop;
@@ -1495,7 +1569,7 @@
   }
 
   function updateCropGrowthVisual(crop) {
-    if (crop.awake) return;
+    if (!crop || !crop.plot) return;
     const parts = crop.parts;
     const p = clamp(crop.age / crop.growTime, 0, 1);
     parts.group.rotation.y = crop.baseYaw !== undefined ? crop.baseYaw : (crop.plot ? crop.plot.angle || 0 : 0);
@@ -1516,7 +1590,7 @@
       parts.bodyRig.rotation.z = Math.sin(state.ambientTime * 2.1 + crop.id) * 0.035;
       parts.face.visible = false;
       parts.legs.visible = false;
-      parts.alert.visible = false;
+      parts.starMark.visible = false;
     }
   }
 
@@ -1559,7 +1633,7 @@
   function updateCropRing(plot) {
     if (!plot.ring) return;
     const crop = plot.crop;
-    if (!crop || crop.awake) { plot.ring.visible = false; return; }
+    if (!crop || crop.stage !== 'plot') { plot.ring.visible = false; return; }
     plot.ring.visible = true;
     const p = clamp(crop.age / crop.growTime, 0, 1);
     plot.ringMat.uniforms.uProgress.value = p;
@@ -1757,29 +1831,21 @@
     scroll() { this.tone(820, 0.04, 'sine', 0.07); this.tone(1080, 0.04, 'sine', 0.045, 0.035); },
     open() { this.tone(740, 0.06, 'triangle', 0.09); this.tone(1020, 0.07, 'triangle', 0.055, 0.045); },
     plant() { this.tone(175, 0.14, 'sine', 0.32, 0, 82); this.noise(0.13, 0.12, 620, 0.7); this.tone(430, 0.08, 'triangle', 0.1, 0.04); },
-    wake() {
+    possess() {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.24, 'sine', 0.1, i * 0.065));
       this.tone(1318.5, 0.45, 'triangle', 0.045, 0.27);
     },
-    alert() { this.tone(980, 0.06, 'square', 0.022, 0, 1420); },
+    tag() { this.tone(1318.5, 0.16, 'triangle', 0.06); this.tone(1567.98, 0.24, 'sine', 0.045, 0.09); },
     swing() { this.noise(0.17, 0.18, 1100, 0.9, 0, 2600); this.tone(300, 0.12, 'sine', 0.045, 0, 160); },
-    catch(combo, isKing) {
-      const mul = 1 + Math.min(Math.max(0, combo - 1), 4) * 0.055;
-      const notes = isKing ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [523.25, 659.25, 783.99];
-      notes.forEach((f, i) => this.tone(f * mul, 0.24, 'triangle', 0.12, i * 0.06));
+    catch() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.24, 'triangle', 0.12, i * 0.06));
       this.noise(0.12, 0.065, 3600, 0.5);
-      if (isKing) this.tone(1567.98, 0.5, 'sine', 0.05, 0.34);
+      this.tone(1318.5, 0.4, 'sine', 0.05, 0.3);
     },
     miss() { this.noise(0.14, 0.07, 360, 0.8); this.tone(145, 0.11, 'sine', 0.065, 0, 88); },
-    escape() { this.tone(392, 0.2, 'sine', 0.1, 0, 196); this.noise(0.1, 0.04, 300, 0.6); },
-    kingSpawn() {
-      this.tone(196, 0.7, 'triangle', 0.11);
-      this.tone(293.66, 0.75, 'sine', 0.075, 0.06);
-      this.tone(440, 0.8, 'sine', 0.06, 0.12);
-      this.tone(587.33, 0.95, 'sine', 0.045, 0.18);
-      this.noise(0.55, 0.04, 1000, 0.3);
-    },
-    kingHit() { this.tone(110, 0.18, 'sine', 0.32, 0, 68); this.noise(0.12, 0.14, 220, 0.7); },
+    timeout() { this.tone(392, 0.2, 'sine', 0.1, 0, 196); this.noise(0.1, 0.04, 300, 0.6); },
+    harvest() { this.tone(330, 0.1, 'triangle', 0.1, 0, 440); this.noise(0.08, 0.05, 1500, 0.7); },
+    calm() { this.tone(392, 0.13, 'sine', 0.09); this.tone(523.25, 0.15, 'sine', 0.065, 0.08); },
     footstep() { this.noise(0.055, 0.022, 320, 0.9); },
     muteToggle() { this.tone(480, 0.05, 'triangle', 0.08); },
   };
@@ -1805,38 +1871,34 @@
     if (ui.toolIconUse) ui.toolIconUse.setAttribute('href', icon);
     if (ui.tabIconUse) ui.tabIconUse.setAttribute('href', icon);
     setText(ui.toolName, shovel ? '铲子' : '捕虫网');
-    setText(ui.toolSub, shovel ? '滚轮选种子' : '左键挥网 / 按住潜行');
-    const hint = shovel ? '滚轮 切换种子 · 左键 一步种下' : '按住左键 潜行 · 松开 挥网';
+    setText(ui.toolSub, shovel ? '滚轮选种子' : '左键挥网');
+    const hint = shovel ? '滚轮 切换种子 · 左键 一步种下' : '靠近并瞄准 · 左键挥网';
     setText(ui.seedHint, hint);
-    state.toolCache = state.tool + ':' + state.seedIndex;
   }
 
   function updateHudNumbers() {
-    setText(ui.score, state.score);
-    setText(ui.caught, state.caught);
-    setText(ui.awakeCount, state.runners.length);
-    setText(ui.goalCaught, Math.min(5, state.caught));
-    const on = Math.min(5, state.caught);
-    goalPipEls.forEach((pip, i) => pip.classList.toggle('on', i < on));
-    updateComboUI();
+    setText(ui.meteorCount, state.meteors);
+    setText(ui.taggedCount, state.taggedHarvests);
+    setText(ui.plainCount, state.plainHarvests);
+    updateEscapeUI();
   }
 
-  function updateComboUI() {
-    const on = state.comboCount > 1 && state.comboT > 0;
-    ui.comboChip.classList.toggle('show', on);
-    ui.comboChip.setAttribute('aria-hidden', on ? 'false' : 'true');
+  function updateEscapeUI() {
+    const r = state.runners[0];
+    const on = !!r;
+    ui.escapeChip.classList.toggle('show', on);
+    ui.escapeChip.setAttribute('aria-hidden', on ? 'false' : 'true');
     if (on) {
-      setText(ui.comboText, '连抓 ×' + Math.min(COMBO_MAX, state.comboCount));
-      const w = clamp((state.comboT / COMBO_WINDOW) * 100, 0, 100).toFixed(1) + '%';
-      if (ui.comboFill.style.width !== w) ui.comboFill.style.width = w;
+      const left = Math.max(0, r.escapeEndsAt - state.time);
+      setText(ui.escapeText, '飞流星附身中 · 剩余 ' + Math.ceil(left) + ' 秒');
+      const w = clamp((left / ESCAPE_TIMEOUT) * 100, 0, 100).toFixed(1) + '%';
+      if (ui.escapeFill.style.width !== w) ui.escapeFill.style.width = w;
     }
   }
 
   function computeStep() {
-    if (state.runners.length > 0) {
-      return state.tool === 'net' && (state.sneaking || state.netHold) ? 4 : 3;
-    }
-    if (plots.some((p) => p.crop)) return 2;
+    if (state.runners.length > 0) return 3;
+    if (findNearestMatureCrop(Infinity)) return 2;
     return 1;
   }
 
@@ -1853,38 +1915,35 @@
 
   function updateStatusUI() {
     const playing = state.mode === 'playing';
-    // Keep the 3D view free of a crosshair like the reference game; the
-    // reticle and central stealth chip stay hidden and the bottom hints carry
-    // the information instead.
-    ui.reticle.classList.add('is-hidden');
-    ui.reticle.classList.remove('is-sneak');
-    show(ui.stealthChip, false);
-    const sneak = playing && state.sneaking && state.tool === 'net';
-    ui.moveModeChip.classList.toggle('is-sneak', sneak);
-    ui.moveModeChip.classList.toggle('is-sprint', !sneak && state.sprintMode);
-    setText(ui.moveModeChip, sneak ? '潜行' : (state.sprintMode ? '疾跑' : '走路'));
+    const aiming = playing && !state.wheelOpen && !state.helpOpen && state.tool === 'net';
+    show(ui.reticle, aiming);
+    if (aiming) ui.reticle.classList.toggle('is-aim', !!findNetTarget());
+    ui.moveModeChip.classList.toggle('is-sprint', state.sprintMode);
+    setText(ui.moveModeChip, state.sprintMode ? '疾跑' : '走路');
     show(ui.lookFallback, playing && state.pointerFailed && !isPointerLocked() && !state.wheelOpen);
   }
 
   function updateActionHint() {
     let html = '';
     if (state.mode === 'playing' && !state.wheelOpen && !state.helpOpen) {
-      if (state.tool === 'shovel') {
+      const nearScarecrow = isNearScarecrow();
+      const crop = findNearestMatureCrop(HARVEST_RANGE);
+      if (nearScarecrow) {
+        html = '<kbd>E</kbd> 切换稻草人“平静”';
+      } else if (crop) {
+        html = '<kbd>E</kbd> 收获 ' + crop.name;
+      } else if (state.tool === 'shovel') {
         if (state.targetPlot) {
           html = '<kbd>左键</kbd> 种下 ' + SEEDS[SEED_ORDER[state.seedIndex]].name;
         } else if (plots.every((p) => !!p.crop)) {
-          html = '菜地满了 · 等它们成熟';
+          html = '菜地满了 · 成熟后按 E 收获';
         } else {
           html = '靠近空土再左键种下';
         }
       } else if (state.runners.length === 0) {
-        html = '没有醒来的作物 · <kbd>Tab</kbd> 换回铲子';
-      } else if (state.sneaking) {
-        html = '<kbd>松开左键</kbd> 挥网抓它';
-      } else if (state.netHold) {
-        html = '继续按住左键潜行…';
+        html = '附近没有逃跑的作物 · <kbd>Tab</kbd> 换回铲子';
       } else {
-        html = '<kbd>按住左键</kbd> 潜行靠近 · <kbd>松开</kbd> 挥网';
+        html = '<kbd>左键</kbd> 朝它挥网';
       }
     }
     if (html === state.actionHintCache) return;
@@ -1975,9 +2034,9 @@
 
   function updatePauseStats() {
     ui.pauseStats.innerHTML = [
-      '<div>收成<strong>' + state.caught + '</strong></div>',
-      '<div>星币<strong>' + state.score + '</strong></div>',
-      '<div>最高连抓<strong>×' + Math.max(1, state.bestCombo || 1) + '</strong></div>',
+      '<div>飞流星<strong>' + state.meteors + '</strong></div>',
+      '<div>流星收成<strong>' + state.taggedHarvests + '</strong></div>',
+      '<div>普通收成<strong>' + state.plainHarvests + '</strong></div>',
     ].join('');
   }
 
@@ -1986,7 +2045,7 @@
   }
 
   /* ------------------------------------------------------------
-     Gameplay: planting, growing, waking, chasing, catching
+     Gameplay: planting, growing, harvesting, possession, chasing, catching
      ------------------------------------------------------------ */
   function findNearestEmptyPlot(maxDist) {
     let best = null, bestD = Infinity;
@@ -2012,7 +2071,7 @@
     const plot = findNearestEmptyPlot(PLANT_RANGE);
     if (!plot) {
       if (!state.silent) {
-        if (plots.every((p) => !!p.crop)) toast('菜地都种满了——等它们成熟，或抓回醒菜腾出空土。', 1700);
+        if (plots.every((p) => !!p.crop)) toast('菜地都种满了——等它们成熟，按 E 收获。', 1700);
         else toast('靠近空土，再按左键种下。', 1400);
       }
       return false;
@@ -2039,7 +2098,7 @@
       Sound.plant();
       const first = !state.flags.firstPlant;
       state.flags.firstPlant = true;
-      setCoach('种下了' + crop.name + '！等它成熟——熟透的作物会自己醒来撒欢。', true);
+      setCoach('种下了' + crop.name + '！等它成熟后按 E 收获；收获时才可能被飞流星附身。', true);
       if (first) toast('滚轮切换种子 · 每次左键直接种下一株', 1600);
     }
     updateTargetPlot();
@@ -2049,35 +2108,67 @@
     return true;
   }
 
-  function wakeCrop(crop, plot) {
-    if (!crop || !plot || plot.crop !== crop) return false;
-    plot.crop = null;
-    if (plot.ring) plot.ring.visible = false;
-    crop.awake = true;
-    crop.plot = plot;
-    crop.x = plot.x;
-    crop.z = plot.z;
-    crop.tx = plot.x;
-    crop.tz = plot.z;
+  function isNearScarecrow() {
+    return Math.hypot(state.player.pos.x - SCARECROW_POS.x, state.player.pos.z - SCARECROW_POS.z) <= SCARECROW_RANGE;
+  }
+
+  function toggleScarecrow(force) {
+    const next = typeof force === 'boolean' ? force : !state.scarecrow.calm;
+    if (next === state.scarecrow.calm) return false;
+    state.scarecrow.calm = next;
+    updateScarecrowVisual();
+    if (!state.silent) {
+      Sound.calm();
+      toast(next ? '稻草人开启「平静」：这块田不会触发新的逃跑。' : '稻草人关闭「平静」：收获时又可能被飞流星附身。', 2300);
+      if (!state.flags.firstScarecrow) {
+        state.flags.firstScarecrow = true;
+        setCoach('稻草人的「平静」已切换；已经开始的追逐不受影响。', true);
+      }
+    }
+    updateActionHint();
+    return true;
+  }
+
+  function findNearestMatureCrop(maxDist) {
+    let best = null;
+    let bestD = Infinity;
+    const limit = maxDist === undefined ? Infinity : maxDist;
+    const consider = (crop, x, z) => {
+      if (!crop || crop.stage === 'escape' || !crop.mature) return;
+      if (crop.stage !== 'plot' && crop.stage !== 'settled') return;
+      const d = Math.hypot(x - state.player.pos.x, z - state.player.pos.z);
+      if (d <= limit && d < bestD) {
+        best = crop;
+        bestD = d;
+      }
+    };
+    for (const plot of plots) consider(plot.crop, plot.x, plot.z);
+    for (const crop of state.settled) consider(crop, crop.x, crop.z);
+    return best;
+  }
+
+  function canTriggerEscape() {
+    return !state.scarecrow.calm
+      && state.runners.length < MAX_ACTIVE_ESCAPES
+      && state.escapesTriggered < DEMO_ESCAPE_SESSION_LIMIT;
+  }
+
+  function startEscape(crop) {
+    if (!crop || crop.stage !== 'plot') return false;
+    crop.stage = 'escape';
+    crop.plot = null;
+    crop.x = crop.homeX;
+    crop.z = crop.homeZ;
+    crop.tx = crop.homeX;
+    crop.tz = crop.homeZ;
     crop.vx = 0;
     crop.vz = 0;
-    crop.escapeAt = state.time + (crop.isKing ? KING_ESCAPE_TIME : RUN_ESCAPE_TIME);
-    crop.nextWanderAt = state.time + rand(0.6, 1.4);
-    crop.waitT = rand(0.25, 0.6);
-    crop.alerted = false;
-    crop.notice = 0;
-    crop.alertHold = 0;
-    crop.stunT = 0;
-    crop.tiredT = 0;
-    crop.fleeT = 0;
-    crop.dashT = 0;
-    crop.rollT = 0;
-    crop.dashCd = rand(0.4, 1.2);
-    crop.rollCd = rand(1.2, 3.0);
-    crop.yaw = crop.baseYaw !== undefined ? crop.baseYaw : plot.angle;
-    crop.hitCount = 0;
+    crop.yaw = crop.baseYaw !== undefined ? crop.baseYaw : 0;
+    crop.escapeEndsAt = state.time + ESCAPE_TIMEOUT;
+    crop.nextWanderAt = state.time + rand(0.4, 1.0);
+    crop.waitT = 0.25;
     const parts = crop.parts;
-    crop.group.position.set(plot.x, 0.02, plot.z);
+    crop.group.position.set(crop.x, 0.02, crop.z);
     crop.group.rotation.y = crop.yaw;
     parts.sprout.visible = false;
     parts.bodyRig.visible = true;
@@ -2088,25 +2179,21 @@
     parts.legs.visible = true;
     parts.legs.position.y = 0;
     parts.legRoots.forEach((leg) => { leg.rotation.x = 0; });
-    parts.alert.visible = false;
+    parts.starMark.visible = true;
     state.runners.push(crop);
-    const colors = crop.isKing ? ['#fff3b0', '#ffd35c', '#ffffff', '#ffb84a'] : ['#fff3b0', '#c9ff9d', '#ffe27a', '#ffffff'];
-    spawnBurst({ x: plot.x, y: PLOT_TOP + 0.3, z: plot.z }, colors, crop.isKing ? 26 : 16, {
-      gravity: 2.2, speedMin: 0.5, speedMax: 2.2, upMin: 0.7, upMax: 2.4, lifeMin: 0.45, lifeMax: 0.95, sizeMin: 0.6, sizeMax: 1.3,
-    });
-    spawnBurst({ x: plot.x, y: PLOT_TOP + 0.1, z: plot.z }, ['#4fae60', '#348b4a', '#fff3b0'], 8, {
-      shape: 'leaf', gravity: 2.6, speedMin: 0.5, speedMax: 1.6, upMin: 0.8, upMax: 2.0, lifeMin: 0.5, lifeMax: 0.9,
+    state.escapesTriggered += 1;
+    spawnBurst({ x: crop.x, y: 1.15, z: crop.z }, ['#fff3b0', '#ffd35c', '#ffffff', '#ffe27a'], 16, {
+      gravity: 2.0, speedMin: 0.5, speedMax: 2.2, upMin: 0.7, upMax: 2.3, lifeMin: 0.45, lifeMax: 0.9, sizeMin: 0.55, sizeMax: 1.2,
     });
     if (!state.silent) {
-      Sound.wake();
-      if (crop.isKing) banner('梦幻果王醒了！', '命中两次才能收服它 · 按住左键潜行，松开挥网', 2700);
-      else if (state.runners.length === 1) banner('醒菜时刻！', crop.name + '长腿跑啦 · 用捕虫网把它请回来', 2400);
-      else toast(crop.name + '也醒了！', 1200);
-      if (!state.flags.firstWake) {
-        state.flags.firstWake = true;
-        setCoach('醒菜时刻！按 Tab 换成捕虫网，按住左键潜行靠近，松开左键挥网。', true);
+      Sound.possess();
+      banner('飞流星附身了！', crop.name + '逃跑了 · 60 秒内用捕虫网抓回', 2400);
+      if (!state.flags.firstEscape) {
+        state.flags.firstEscape = true;
+        setCoach('按 Tab 换捕虫网，靠近后按左键出网；超过 60 秒它会停在原地变回普通成熟作物。', true);
       }
-      floatText('醒！', new THREE.Vector3(crop.x, 1.45, crop.z), { color: '#fff1a8', size: 26 });
+      floatText('飞流星附身！', new THREE.Vector3(crop.x, 1.45, crop.z), { color: '#fff1a8', size: 24 });
+      Sound.tag();
     }
     updateHudNumbers();
     updateObjective();
@@ -2114,51 +2201,84 @@
     return true;
   }
 
-  function updateKingSpawn(dt) {
-    if (state.king.pending) {
-      if (state.time >= state.king.spawnAt) {
-        const empty = plots.find((p) => !p.crop);
-        if (empty) {
-          state.king.pending = false;
-          const crop = createCrop('king', empty);
-          state.king.active = true;
-          state.king.nextAt += 10;
-          state.king.spawned = true;
-          const parts = crop.parts;
-          parts.group.position.set(empty.x, PLOT_TOP, empty.z);
-          spawnBurst({ x: empty.x, y: PLOT_TOP + 0.3, z: empty.z }, ['#fff3b0', '#ffd35c', '#ffffff', '#ffb84a'], 24, {
-            gravity: 1.8, speedMin: 0.5, speedMax: 2.2, upMin: 1.0, upMax: 2.6, lifeMin: 0.5, lifeMax: 1.0,
-          });
-          if (!state.silent) {
-            Sound.kingSpawn();
-            banner('星辉涌动……', '梦幻果王在菜地里冒头了！先让它成熟。', 2500);
-            setCoach('有个大块头正在冒头——等它醒来，要命中两次才能收服！', true);
-          }
-          updateCropGrowthVisual(crop);
-          updateCropRing(empty);
-          updateTargetPlot();
-          updateHudNumbers();
-          updateObjective();
-        } else if (!state.silent && state.time - state.lastKingFullToast > 3) {
-          state.lastKingFullToast = state.time;
-          toast('梦幻果王想冒头，但菜地满了——先腾出一块空土！', 1900);
-        }
+  function removeSettledCrop(crop) {
+    const idx = state.settled.indexOf(crop);
+    if (idx >= 0) state.settled.splice(idx, 1);
+  }
+
+  function completePlainHarvest(crop) {
+    scene.remove(crop.group);
+    crop.stage = 'done';
+    state.plainHarvests += 1;
+    if (!state.silent) {
+      Sound.harvest();
+      floatText('+' + crop.name, new THREE.Vector3(crop.x, 1.15, crop.z), { color: '#fff0b4', size: 18 });
+      if (!state.flags.firstHarvest) {
+        state.flags.firstHarvest = true;
+        setCoach('收获完成。飞流星附身时才会逃跑；抓住它才会得到带「流星」标签的收成。', true);
       }
-    } else if (!state.king.active && state.caught >= state.king.nextAt) {
-      state.king.pending = true;
-      state.king.spawnAt = state.time + 2.4;
     }
+    updateHudNumbers();
+    updateObjective();
+    updateActionHint();
+  }
+
+  function harvestCrop(crop) {
+    if (!crop || !crop.mature) return false;
+    if (crop.stage !== 'plot' && crop.stage !== 'settled') return false;
+    let forced = null;
+    if (crop.stage === 'plot') {
+      forced = state.forceNextHarvest;
+      state.forceNextHarvest = null;
+      crop.homeX = crop.plot.x;
+      crop.homeZ = crop.plot.z;
+      if (crop.plot.ring) crop.plot.ring.visible = false;
+      crop.plot.crop = null;
+      crop.plot = null;
+    } else {
+      removeSettledCrop(crop);
+    }
+    const eligible = crop.stage === 'plot' && canTriggerEscape();
+    let escape = false;
+    if (forced === 'normal') escape = false;
+    else if (forced === 'escape') escape = eligible;
+    else if (eligible) escape = Math.random() < DEMO_ESCAPE_CHANCE;
+    if (escape) {
+      startEscape(crop);
+      return true;
+    }
+    completePlainHarvest(crop);
+    return true;
+  }
+
+  function interact() {
+    if (state.mode !== 'playing' || state.wheelOpen || state.helpOpen) return false;
+    if (isNearScarecrow()) return toggleScarecrow();
+    const crop = findNearestMatureCrop(HARVEST_RANGE);
+    if (crop) return harvestCrop(crop);
+    return false;
   }
 
   function chooseWanderTarget(r) {
     const a = Math.random() * Math.PI * 2;
-    const rad = 1.0 + Math.sqrt(Math.random()) * 4.4;
-    r.tx = clamp(FARM_CENTER.x + Math.cos(a) * rad, -5.3, 5.3);
-    r.tz = clamp(FARM_CENTER.z + Math.sin(a) * rad * 0.92, -5.2, 5.2);
+    const rad = Math.sqrt(Math.random()) * 2.4;
+    const tx = r.homeX + Math.cos(a) * rad * PLOT_GRID.x;
+    const tz = r.homeZ + Math.sin(a) * rad * PLOT_GRID.z;
+    if (insideEscapeArea(r, tx, tz)) {
+      r.tx = tx;
+      r.tz = tz;
+    } else {
+      r.tx = r.homeX;
+      r.tz = r.homeZ;
+    }
   }
 
-  function insideRunArea(x, z) {
-    return x * x + z * z <= RUN_RADIUS * RUN_RADIUS && x >= -5.55 && x <= 5.55 && z >= -5.45 && z <= 5.45;
+  function insideEscapeArea(r, x, z) {
+    const nx = (x - r.homeX) / PLOT_GRID.x;
+    const nz = (z - r.homeZ) / PLOT_GRID.z;
+    if (nx * nx + nz * nz > ESCAPE_LEASH_CELLS * ESCAPE_LEASH_CELLS) return false;
+    return x >= BOUNDS.minX + 0.25 && x <= BOUNDS.maxX - 0.25
+      && z >= BOUNDS.minZ + 0.25 && z <= BOUNDS.maxZ - 0.25;
   }
 
   function moveRunner(r, dx, dz, speed, dt) {
@@ -2170,19 +2290,16 @@
       const ndz = dx * sa + dz * ca;
       const nx = r.x + ndx * speed * dt;
       const nz = r.z + ndz * speed * dt;
-      if (insideRunArea(nx, nz)) {
+      if (insideEscapeArea(r, nx, nz)) {
         const dot = ndx * dx + ndz * dz;
         if (dot > bestDot) { bestDot = dot; bestX = ndx; bestZ = ndz; found = true; }
       }
     }
-    let nx = r.x + bestX * speed * dt;
-    let nz = r.z + bestZ * speed * dt;
-    if (!found) { nx = clamp(nx, -5.55, 5.55); nz = clamp(nz, -5.45, 5.45); }
-    const rr = Math.hypot(nx, nz);
-    if (rr > RUN_RADIUS) { nx *= RUN_RADIUS / rr; nz *= RUN_RADIUS / rr; }
-    r.x = nx;
-    r.z = nz;
-    r.moving = speed > 0.02;
+    r.moving = found && speed > 0.02;
+    if (found) {
+      r.x = r.x + bestX * speed * dt;
+      r.z = r.z + bestZ * speed * dt;
+    }
     if (r.moving && (Math.abs(bestX) + Math.abs(bestZ)) > 0.001) {
       const ty = Math.atan2(bestX, bestZ);
       r.yaw = dampAngle(r.yaw, ty, 12, dt);
@@ -2191,18 +2308,15 @@
 
   function updateRunnerVisual(r, dt, moving, speed) {
     const parts = r.parts;
-    if (r.stunT > 0) {
-      parts.alert.visible = false;
-    } else {
-      parts.alert.visible = r.alerted || r.notice > 0.35;
-    }
-    parts.alert.position.y = (r.isKing ? 1.35 : 1.02) + Math.sin(state.ambientTime * 4.5 + r.id) * 0.02;
+    parts.starMark.visible = true;
+    parts.starMark.position.y = 1.08 + Math.sin(state.ambientTime * 4.5 + r.id) * 0.035;
+    const starScale = 0.34 + Math.sin(state.ambientTime * 5.2 + r.id) * 0.025;
+    parts.starMark.scale.set(starScale, starScale, 1);
     r.phase += dt * (moving ? 4.2 + speed * 1.35 : 1.8);
-    const bounce = moving ? Math.abs(Math.sin(r.phase)) * (r.def.hop + 0.025) : 0;
+    const bounce = moving ? Math.abs(Math.sin(r.phase)) * 0.085 : 0;
     parts.bodyRig.position.y = 0.22 + bounce;
     parts.bodyRig.scale.setScalar(1);
-    parts.bodyRig.rotation.z = Math.sin(r.phase) * (moving ? 0.075 : 0.03) * (r.alerted ? 1.35 : 1);
-    if (r.stunT > 0) parts.bodyRig.rotation.z = Math.sin(state.ambientTime * 24 + r.id) * 0.16;
+    parts.bodyRig.rotation.z = Math.sin(r.phase) * (moving ? 0.09 : 0.03);
     const legAngle = moving ? Math.sin(r.phase) * 0.82 : 0;
     parts.legRoots[0].rotation.x = legAngle;
     parts.legRoots[1].rotation.x = -legAngle;
@@ -2225,7 +2339,6 @@
       crop.age += dt;
       if (!crop.mature && crop.age >= crop.growTime) {
         crop.mature = true;
-        crop.readyAt = state.time + (crop.isKing ? 0.55 : WAKE_DELAY);
         spawnBurst({ x: plot.x, y: PLOT_TOP + 0.35, z: plot.z }, ['#fff3b0', '#c9ff9d', '#ffffff'], 7, {
           gravity: 2.0, speedMin: 0.35, speedMax: 1.2, upMin: 0.6, upMax: 1.7, lifeMin: 0.35, lifeMax: 0.7, sizeMin: 0.5, sizeMax: 0.9,
         });
@@ -2234,117 +2347,94 @@
           Sound.tone(1174.66, 0.28, 'sine', 0.035, 0.11);
         }
       }
-      if (crop.mature && state.time >= crop.readyAt) {
-        const regularCount = state.runners.filter((r) => !r.isKing).length;
-        const canWake = crop.isKing || regularCount < MAX_RUNNERS;
-        if (canWake) {
-          wakeCrop(crop, plot);
-          continue;
-        } else if (!state.silent) {
-          setCoach('菜地里已有 3 只醒菜在撒欢——先抓回一只，剩下的成熟作物才会继续醒。', false);
-        }
-      }
       updateCropGrowthVisual(crop);
       updateCropRing(plot);
+    }
+  }
+
+  function settleRunner(r) {
+    const idx = state.runners.indexOf(r);
+    if (idx < 0) return false;
+    state.runners.splice(idx, 1);
+    r.stage = 'settled';
+    r.escapeEndsAt = 0;
+    r.moving = false;
+    const parts = r.parts;
+    parts.sprout.visible = false;
+    parts.bodyRig.visible = true;
+    parts.bodyRig.scale.setScalar(1);
+    parts.bodyRig.position.y = 0;
+    parts.bodyRig.rotation.z = 0;
+    parts.face.visible = false;
+    parts.legs.visible = false;
+    parts.starMark.visible = false;
+    r.group.position.set(r.x, 0.02, r.z);
+    state.settled.push(r);
+    state.escapeTimeouts += 1;
+    spawnBurst({ x: r.x, y: 1.15, z: r.z }, ['#fff3b0', '#ffe27a', '#ffffff'], 12, {
+      gravity: 1.4, speedMin: 0.5, speedMax: 1.8, upMin: 0.8, upMax: 2.2, lifeMin: 0.4, lifeMax: 0.85, sizeMin: 0.45, sizeMax: 0.95,
+    });
+    if (!state.silent) {
+      Sound.timeout();
+      banner('飞流星飞走了…', '作物停在原地，变回普通成熟作物；按 E 仍可正常收获。', 2400, { alert: true });
+      if (!state.flags.firstTimeout) {
+        state.flags.firstTimeout = true;
+        setCoach('飞流星离开了，但作物没有损失——它就停在原地，按 E 收获即可。', true);
+      }
+      floatText('停在原地了', new THREE.Vector3(r.x, 1.15, r.z), { cls: 'bad', size: 15 });
+    }
+    return true;
+  }
+
+  function updateCelebrations(dt) {
+    for (let i = state.celebrations.length - 1; i >= 0; i--) {
+      const c = state.celebrations[i];
+      c.age += dt;
+      if (c.age >= c.dur) {
+        scene.remove(c.group);
+        state.celebrations.splice(i, 1);
+        continue;
+      }
+      const k = c.age / c.dur;
+      c.group.position.y = 0.02 + Math.abs(Math.sin(k * Math.PI * 2)) * 0.2 * (1 - k * 0.35);
+      c.group.rotation.y += dt * 5.5;
     }
   }
 
   function updateRunners(dt) {
     for (let i = state.runners.length - 1; i >= 0; i--) {
       const r = state.runners[i];
-      if (state.time >= r.escapeAt) {
-        escapeRunner(r);
+      if (state.time >= r.escapeEndsAt) {
+        settleRunner(r);
         continue;
       }
       const dxP = state.player.pos.x - r.x;
       const dzP = state.player.pos.z - r.z;
       const dist = Math.max(0.0001, Math.hypot(dxP, dzP));
-      const detectR = state.sneaking ? DETECT_SNEAK : (state.sprintMode ? DETECT_SPRINT : DETECT_WALK);
-      if (r.stunT > 0) {
-        r.stunT = Math.max(0, r.stunT - dt);
-        r.moving = false;
-        r.notice = 0;
-        updateRunnerVisual(r, dt, false, 0);
-        continue;
-      }
-      if (!r.alerted) {
-        if (dist < detectR) r.notice = Math.min(1, r.notice + dt / NOTICE_TIME);
-        else r.notice = Math.max(0, r.notice - dt * 2.2);
-        if (r.notice >= 1) {
-          r.alerted = true;
-          r.alertHold = 1.6;
-          r.notice = 0;
-          r.dashT = 0;
-          r.rollT = 0;
-          r.tiredT = 0;
-          r.fleeT = 0;
-          r.dashCd = Math.min(r.dashCd, rand(0.3, 0.8));
-          r.rollCd = Math.min(r.rollCd, rand(0.5, 1.1));
-          if (state.time - state.lastAlertSound > 0.16) {
-            state.lastAlertSound = state.time;
-            if (!state.silent) Sound.alert();
-          }
-        }
-      } else {
-        if (dist < detectR * 1.28) r.alertHold = Math.min(1.8, r.alertHold + dt * 1.5);
-        else r.alertHold -= dt;
-        if (r.alertHold <= 0) {
-          r.alerted = false;
-          r.notice = 0;
-          r.dashT = 0;
-          r.rollT = 0;
-          r.fleeT = 0;
-          r.tiredT = 0;
-          r.waitT = rand(0.2, 0.6);
-          r.nextWanderAt = state.time + r.waitT;
-        }
-      }
       let dirX = 0, dirZ = 0, speed = 0;
-      if (r.alerted) {
-        r.fleeT += dt;
-        if (r.fleeT > 5.6) {
-          r.fleeT = 0;
-          r.tiredT = 1.5;
-          if (!state.silent) floatText('呼…', new THREE.Vector3(r.x, 1.0, r.z), { cls: 'bad', size: 14 });
-        }
-        if (r.tiredT > 0) r.tiredT = Math.max(0, r.tiredT - dt);
-        dirX = (r.x - state.player.pos.x) / dist;
-        dirZ = (r.z - state.player.pos.z) / dist;
-        speed = r.def.fleeSpeed * (r.tiredT > 0 ? 0.36 : 1);
-        if (r.tiredT <= 0) {
-          if (r.def.dashSpeed > 0) {
-            if (r.dashT > 0) { r.dashT -= dt; speed = r.def.dashSpeed; }
-            else {
-              r.dashCd -= dt;
-              if (r.dashCd <= 0) { r.dashT = r.def.dashTime; r.dashCd = r.def.dashCooldown; speed = r.def.dashSpeed; }
-            }
-          }
-          if (r.def.rollSpeed > 0) {
-            if (r.rollT > 0) { r.rollT -= dt; speed = r.def.rollSpeed; }
-            else {
-              r.rollCd -= dt;
-              if (r.rollCd <= 0) { r.rollT = r.def.rollTime; r.rollCd = r.def.rollCooldown; speed = r.def.rollSpeed; }
-            }
-          }
-        } else {
-          if (r.dashT > 0) r.dashT = Math.max(0, r.dashT - dt);
-          if (r.rollT > 0) r.rollT = Math.max(0, r.rollT - dt);
-        }
+      if (dist < ESCAPE_FLEE_DISTANCE) {
+        dirX = -dxP / dist;
+        dirZ = -dzP / dist;
+        speed = ESCAPE_SPEED;
       } else {
+        const tdx = r.tx - r.x;
+        const tdz = r.tz - r.z;
+        const td = Math.hypot(tdx, tdz);
+        if (td < 0.28 || state.time >= r.nextWanderAt) {
+          chooseWanderTarget(r);
+          r.waitT = rand(0.25, 0.7);
+          r.nextWanderAt = state.time + r.waitT + rand(1.6, 3.0);
+        }
         if (r.waitT > 0) {
           r.waitT -= dt;
         } else {
-          const tdx = r.tx - r.x;
-          const tdz = r.tz - r.z;
-          const td = Math.hypot(tdx, tdz);
-          if (td < 0.26 || state.time >= r.nextWanderAt) {
-            r.waitT = rand(0.35, 0.9);
-            r.nextWanderAt = state.time + r.waitT + rand(1.4, 3.2);
-            chooseWanderTarget(r);
-          } else {
-            dirX = tdx / td;
-            dirZ = tdz / td;
-            speed = r.def.wanderSpeed;
+          const ndx = r.tx - r.x;
+          const ndz = r.tz - r.z;
+          const nd = Math.hypot(ndx, ndz);
+          if (nd > 0.0001) {
+            dirX = ndx / nd;
+            dirZ = ndz / nd;
+            speed = ESCAPE_WANDER_SPEED;
           }
         }
       }
@@ -2369,63 +2459,42 @@
     return true;
   }
 
-  function resolveNetCatch() {
+  function findNetTarget() {
     const aimX = -Math.sin(state.camera.yaw);
     const aimZ = -Math.cos(state.camera.yaw);
     const px = state.player.pos.x;
     const pz = state.player.pos.z;
     const targets = [];
-    for (const r of state.runners.slice()) {
+    for (const r of state.runners) {
+      if (!r || r.stage !== 'escape') continue;
       const dx = r.x - px;
       const dz = r.z - pz;
       const d = Math.hypot(dx, dz);
-      const range = NET_RANGE + (r.isKing ? 0.12 : 0) + r.def.radius * 0.22;
+      const range = NET_RANGE + r.def.radius * 0.22;
       if (d > range) continue;
       const dot = (dx * aimX + dz * aimZ) / Math.max(d, 0.001);
       if (dot < NET_CONE_DOT) continue;
       targets.push({ r, d });
     }
     targets.sort((a, b) => a.d - b.d);
-    let caught = 0;
-    let hitAny = false;
-    for (const t of targets) {
-      const r = t.r;
-      if (!state.runners.includes(r)) continue;
-      if (r.isKing && (r.hitCount || 0) < 1) {
-        r.hitCount = 1;
-        r.stunT = 1.15;
-        r.alerted = false;
-        r.notice = 0;
-        r.alertHold = 0;
-        r.dashT = 0;
-        r.rollT = 0;
-        r.tiredT = 0.4;
-        hitAny = true;
-        state.shake = Math.max(state.shake, 0.12);
-        if (!state.silent) {
-          Sound.kingHit();
-          floatText('还差一下！', new THREE.Vector3(r.x, 1.5, r.z), { cls: 'combo', size: 17 });
-          setCoach('果王晃了一下！继续潜行靠近，松开左键补第二下。', true);
-        }
-        spawnBurst({ x: r.x, y: 0.8, z: r.z }, ['#fff3b0', '#ffd35c', '#ffffff', '#ffb84a'], 18, {
-          gravity: 2.5, speedMin: 0.7, speedMax: 2.4, upMin: 0.8, upMax: 2.4, lifeMin: 0.5, lifeMax: 0.9,
-        });
-        updateActionHint();
-        continue;
-      }
-      hitAny = true;
-      captureRunner(r);
-      caught++;
-    }
-    if (!hitAny) {
+    return targets[0] || null;
+  }
+
+  function resolveNetCatch() {
+    const px = state.player.pos.x;
+    const pz = state.player.pos.z;
+    const target = findNetTarget();
+    if (!target) {
       if (!state.silent) Sound.miss();
+      const aimX = -Math.sin(state.camera.yaw);
+      const aimZ = -Math.cos(state.camera.yaw);
       const tx = px + aimX * 1.35;
       const tz = pz + aimZ * 1.35;
       spawnBurst({ x: tx, y: 0.55, z: tz }, ['#d8ffb8', '#fff3b0', '#ffffff'], 5, {
         gravity: 2.4, speedMin: 0.25, speedMax: 0.9, upMin: 0.25, upMax: 0.8, lifeMin: 0.25, lifeMax: 0.45, sizeMin: 0.35, sizeMax: 0.6,
       });
-    } else if (caught >= 2 && !state.silent) {
-      floatText('一网双收！', new THREE.Vector3(px, 1.75, pz), { cls: 'combo', size: 18 });
+    } else {
+      captureRunner(target.r);
     }
     updateHudNumbers();
     updateObjective();
@@ -2433,94 +2502,43 @@
   }
 
   function captureRunner(r) {
+    if (!r || r.stage !== 'escape') return false;
     const idx = state.runners.indexOf(r);
-    if (idx >= 0) state.runners.splice(idx, 1);
-    const chain = state.comboT > 0 ? state.comboCount + 1 : 1;
-    state.comboCount = chain;
-    state.comboT = COMBO_WINDOW;
-    state.bestCombo = Math.max(state.bestCombo, chain);
-    const mult = Math.min(COMBO_MAX, chain);
-    const gain = r.def.value * mult;
-    state.score += gain;
-    state.caught += 1;
-    if (state.score > state.best) {
-      state.best = state.score;
-      savePref('rg3dBest', String(state.best));
-    }
-    const palette = r.isKing
-      ? ['#fff3b0', '#ffd35c', '#ffffff', '#ffb84a']
-      : (r.type === 'carrot' ? ['#ffb057', '#6fd47e', '#fff3b0', '#fffdf0']
-        : (r.type === 'tomato' ? ['#ff6f5c', '#78d283', '#fff3b0', '#ffffff']
-          : ['#ffb04c', '#ffd35c', '#82d788', '#fff3b0']));
-    spawnBurst({ x: r.x, y: 0.7, z: r.z }, palette, r.isKing ? 34 : 18, {
+    if (idx < 0) return false;
+    state.runners.splice(idx, 1);
+    r.stage = 'captured';
+    state.meteors += 1;
+    state.taggedHarvests += 1;
+    const palette = r.type === 'carrot' ? ['#ffb057', '#6fd47e', '#fff3b0', '#fffdf0']
+      : (r.type === 'tomato' ? ['#ff6f5c', '#78d283', '#fff3b0', '#ffffff']
+        : ['#ffb04c', '#ffd35c', '#82d788', '#fff3b0']);
+    spawnBurst({ x: r.x, y: 0.7, z: r.z }, palette, 18, {
       gravity: 2.6, speedMin: 0.6, speedMax: 2.8, upMin: 0.8, upMax: 2.9, lifeMin: 0.5, lifeMax: 1.0, sizeMin: 0.55, sizeMax: 1.35,
     });
     spawnBurst({ x: r.x, y: 1.0, z: r.z }, ['#ffffff', '#fff3b0'], 8, {
       gravity: 1.2, speedMin: 0.35, speedMax: 1.3, upMin: 0.5, upMax: 1.6, lifeMin: 0.4, lifeMax: 0.8, sizeMin: 0.35, sizeMax: 0.8,
     });
-    scene.remove(r.group);
-    r.awake = false;
-    state.shake = Math.max(state.shake, r.isKing ? 0.22 : 0.08);
+    const parts = r.parts;
+    parts.starMark.visible = false;
+    parts.legs.visible = false;
+    parts.face.visible = true;
+    parts.bodyRig.position.y = 0.22;
+    parts.bodyRig.rotation.z = 0;
+    state.celebrations.push({ group: r.group, age: 0, dur: 0.8 });
+    state.shake = Math.max(state.shake, 0.08);
     if (!state.silent) {
-      Sound.catch(Math.min(COMBO_MAX, chain), r.isKing);
-      floatText('+' + gain, new THREE.Vector3(r.x, 1.35, r.z), { size: r.isKing ? 30 : 22, color: '#fff3c4' });
-      if (mult > 1) floatText('连抓 ×' + mult, new THREE.Vector3(r.x, 1.7, r.z), { cls: 'combo' });
+      Sound.catch();
+      floatText('飞流星 +1', new THREE.Vector3(r.x, 1.45, r.z), { cls: 'tag', size: 20 });
+      banner('抓到了！', '飞流星 ×1 · 流星标签' + r.name + ' ×1', 2500);
     }
-    if (r.isKing) {
-      state.king.active = false;
-      state.king.caught += 1;
-      if (!state.silent) banner('抓获梦幻果王！', '+' + gain + ' 星币 · 它认输了', 2600);
-    } else if (!state.flags.firstCatch) {
+    if (!state.flags.firstCatch) {
       state.flags.firstCatch = true;
-      if (!state.silent) toast('抓到了！3 秒内再抓一只，星币倍率会叠加。', 2100);
-    }
-    if (!state.goalDone && state.caught >= 5) {
-      state.goalDone = true;
-      if (!state.silent) {
-        banner('核心循环走通了！', '抓回 5 株醒菜 · 接下来自由种地，星辉里还有大家伙。', 2600);
-        Sound.tone(1046.5, 0.5, 'triangle', 0.06);
-        Sound.tone(1318.5, 0.6, 'sine', 0.045, 0.12);
-      }
-    }
-    if (!state.silent) {
-      if (state.runners.length === 0) setCoach('抓回一只！再种一轮，或者等菜地里的下一茬成熟。', false);
-      else setCoach('趁 3 秒连抓窗口还在——按住左键潜行，松开挥网抓下一只！', false);
+      if (!state.silent) setCoach('抓到逃跑的作物了！获得飞流星和带「流星」标签的收成。', true);
     }
     updateHudNumbers();
     updateObjective();
     updateActionHint();
-  }
-
-  function escapeRunner(r) {
-    const idx = state.runners.indexOf(r);
-    if (idx >= 0) state.runners.splice(idx, 1);
-    scene.remove(r.group);
-    r.awake = false;
-    state.escaped += 1;
-    spawnBurst({ x: r.x, y: 0.25, z: r.z }, ['#62452f', '#8a6747', '#b39a77'], 14, {
-      shape: 'soil', gravity: 5.5, speedMin: 0.5, speedMax: 2.1, upMin: 0.6, upMax: 2.2, lifeMin: 0.4, lifeMax: 0.85,
-    });
-    spawnBurst({ x: r.x, y: 0.6, z: r.z }, ['#c9ff9d', '#fff3b0'], 8, {
-      gravity: 2.2, speedMin: 0.4, speedMax: 1.4, upMin: 0.4, upMax: 1.4, lifeMin: 0.4, lifeMax: 0.75,
-    });
-    if (!state.silent) {
-      Sound.escape();
-      floatText('钻回土里了…', new THREE.Vector3(r.x, 1.15, r.z), { cls: 'bad', size: 14 });
-      if (r.isKing) {
-        state.king.active = false;
-        banner('果王溜回土里了…', '没关系，下次再请它出来。', 2100, { alert: true });
-      } else if (!state.flags.firstEscape) {
-        state.flags.firstEscape = true;
-        toast('没抓到也没关系——它钻回土里了，收成不亏。', 2200);
-      } else {
-        toast('它钻回土里了…', 1200);
-      }
-    } else if (r.isKing) {
-      state.king.active = false;
-    }
-    updateHudNumbers();
-    updateObjective();
-    updateActionHint();
+    return true;
   }
 
   function updatePlayer(dt) {
@@ -2540,7 +2558,7 @@
     let mz = fz * iz + rz * ix;
     const ml = Math.hypot(mx, mz);
     if (ml > 0.001) { mx /= ml; mz /= ml; }
-    const baseSpeed = state.sneaking ? SNEAK_SPEED : (state.sprintMode ? SPRINT_SPEED : WALK_SPEED);
+    const baseSpeed = state.sprintMode ? SPRINT_SPEED : WALK_SPEED;
     const tvx = mx * baseSpeed;
     const tvz = mz * baseSpeed;
     p.vx = damp(p.vx, tvx, 14, dt);
@@ -2571,7 +2589,7 @@
     p.pos.x = clamp(p.pos.x, BOUNDS.minX, BOUNDS.maxX);
     p.pos.z = clamp(p.pos.z, BOUNDS.minZ, BOUNDS.maxZ);
     let targetYaw = p.yaw;
-    const aiming = state.tool === 'net' && (state.netHold || state.sneaking || state.swing.active);
+    const aiming = state.tool === 'net';
     if (aiming) targetYaw = state.camera.yaw + Math.PI;
     else if (state.plantAnim.active) targetYaw = state.plantAnim.yaw;
     else if (p.moving) targetYaw = Math.atan2(p.vx, p.vz);
@@ -2579,11 +2597,11 @@
     else if (state.tool === 'net') targetYaw = state.camera.yaw + Math.PI;
     p.yaw = dampAngle(p.yaw, targetYaw, 14, dt);
     if (p.moving) {
-      const cadence = state.sneaking ? 6.4 : (state.sprintMode ? 11.2 : 8.5);
+      const cadence = state.sprintMode ? 11.2 : 8.5;
       p.walkPhase += dt * cadence * (0.55 + sp / SPRINT_SPEED);
       p.stepT -= dt;
       if (p.stepT <= 0) {
-        p.stepT = state.sneaking ? 0.5 : (state.sprintMode ? 0.27 : 0.38);
+        p.stepT = state.sprintMode ? 0.27 : 0.38;
         if (!state.silent) Sound.footstep();
       }
     } else {
@@ -2611,41 +2629,20 @@
     }
   }
 
-  function cancelNetHold() {
-    state.netHold = false;
-    state.sneaking = false;
-  }
-
   function updateGame(dt) {
     if (state.mode !== 'playing') return;
     state.time += dt;
-    if (state.netHold && state.tool === 'net' && !state.sneaking) {
-      if (state.time - state.netHoldStart >= SNEAK_HOLD_DELAY) {
-        state.sneaking = true;
-        if (!state.flags.firstSneak) {
-          state.flags.firstSneak = true;
-          if (!state.silent) setCoach('潜行中：移动更慢，但作物更难发现你。松开左键就会挥网。', true);
-        }
-        updateStatusUI();
-        updateActionHint();
-      }
-    }
     updatePlayer(dt);
     updateTargetPlot();
     updateSwing(dt);
-    if (state.comboT > 0) {
-      state.comboT -= dt;
-      if (state.comboT <= 0) { state.comboT = 0; state.comboCount = 0; }
-    }
-    updateKingSpawn(dt);
     updateCrops(dt);
     updateRunners(dt);
+    updateCelebrations(dt);
     updateHudNumbers();
     updateObjective();
     updateActionHint();
     updateStatusUI();
     updatePlotHighlight();
-    updateComboUI();
   }
 
   /* ------------------------------------------------------------
@@ -2678,19 +2675,17 @@
     if (state.mode !== 'playing') return false;
     const same = state.tool === tool;
     if (!same) {
-      cancelNetHold();
       state.swing.active = false;
       state.swing.t = 0;
       state.tool = tool;
-      if (tool === 'shovel') state.sneaking = false;
       if (!state.silent) Sound.select();
     }
     if (!state.silent && !same && !(opts && opts.quiet)) {
-      toast(tool === 'shovel' ? '切到铲子 · 滚轮切换种子' : '切到捕虫网 · 按住左键潜行，松开挥网', 1600);
+      toast(tool === 'shovel' ? '切到铲子 · 滚轮切换种子' : '切到捕虫网 · 靠近后左键挥网', 1600);
     }
     if (!state.silent) {
-      if (tool === 'net') setCoach('按住左键潜行靠近醒菜；松开左键挥网。点按则是直接挥网。', false);
-      else if (state.runners.length > 0) setCoach('手里是铲子了——醒菜还在跑，按 Tab 可以换回捕虫网。', false);
+      if (tool === 'net') setCoach('靠近逃跑的作物并瞄准，按左键挥网。', false);
+      else if (state.runners.length > 0) setCoach('手里是铲子了——逃跑的作物还在，按 Tab 可以换回捕虫网。', false);
     }
     updateSeedUI();
     updateStatusUI();
@@ -2727,7 +2722,6 @@
   }
 
   function resetRound() {
-    state.sessions += 1;
     for (const plot of plots) {
       if (plot.crop) scene.remove(plot.crop.group);
       plot.crop = null;
@@ -2738,6 +2732,10 @@
     }
     for (const r of state.runners) scene.remove(r.group);
     state.runners.length = 0;
+    for (const c of state.settled) scene.remove(c.group);
+    state.settled.length = 0;
+    for (const c of state.celebrations) scene.remove(c.group);
+    state.celebrations.length = 0;
     for (const p of state.particles) scene.remove(p.mesh);
     state.particles.length = 0;
     clearUiTimers();
@@ -2745,24 +2743,20 @@
     hideBanner();
     hideToast();
     state.time = 0;
-    state.score = 0;
-    state.caught = 0;
-    state.escaped = 0;
     state.planted = 0;
-    state.comboCount = 0;
-    state.comboT = 0;
-    state.bestCombo = 0;
-    state.goalDone = false;
-    state.king = { active: false, pending: false, spawnAt: 0, nextAt: 5, caught: 0 };
+    state.plainHarvests = 0;
+    state.taggedHarvests = 0;
+    state.meteors = 0;
+    state.escapesTriggered = 0;
+    state.escapeTimeouts = 0;
+    state.scarecrow.calm = false;
+    state.forceNextHarvest = null;
     state.tool = 'shovel';
     state.seedIndex = 0;
     state.sprintMode = false;
-    state.sneaking = false;
-    state.netHold = false;
-    state.netHoldStart = 0;
     state.swing = { active: false, t: 0, hitDone: false };
     state.plantAnim = { active: false, t: 0, dur: 0.48, yaw: 0 };
-    state.flags = { firstPlant: false, firstWake: false, firstCatch: false, firstEscape: false, firstSneak: false, firstKing: false };
+    state.flags = { firstPlant: false, firstHarvest: false, firstEscape: false, firstCatch: false, firstTimeout: false, firstScarecrow: false };
     state.keys.clear();
     state.player.pos.copy(START_POS);
     state.player.yaw = Math.PI;
@@ -2784,8 +2778,6 @@
     state.lastLockErrorToast = 0;
     state.lookDragging = false;
     state.shake = 0;
-    state.lastAlertSound = -9;
-    state.lastKingFullToast = -9;
     state.helpOpen = false;
     state.wheelOpen = false;
     camPosReady = false;
@@ -2799,6 +2791,7 @@
     updateStatusUI();
     updatePlotHighlight();
     refreshWheelUI();
+    updateScarecrowVisual();
     syncSoundUI();
   }
 
@@ -2850,11 +2843,10 @@
     updateActionHint();
     updateStatusUI();
     updatePlotHighlight();
-    updateComboUI();
     refreshWheelUI();
     updateCharacterVisual(0, false, false);
     updateCamera(0, true);
-    if (!o.silent) setCoach('靠近空土，左键种下第一颗种子。', false);
+    if (!o.silent) setCoach('靠近空土，左键种下第一颗种子；成熟后按 E 收获。', false);
     if (!o.noLock && !state.testMode) requestPointerLock();
     return true;
   }
@@ -2865,7 +2857,6 @@
       state.wheelOpen = false;
       showOverlay(ui.wheelOverlay, false);
     }
-    cancelNetHold();
     state.keys.clear();
     state.lookDragging = false;
     state.swing.active = false;
@@ -2924,7 +2915,6 @@
   function openWheel() {
     if (state.mode !== 'playing' || state.helpOpen || state.wheelOpen) return;
     state.wheelOpen = true;
-    cancelNetHold();
     state.swing.active = false;
     state.swing.t = 0;
     state.keys.clear();
@@ -3012,6 +3002,14 @@
       }
       return;
     }
+    if (code === 'KeyE') {
+      if (e.repeat) return;
+      if (state.mode === 'playing' && !state.wheelOpen && !state.helpOpen) {
+        e.preventDefault();
+        interact();
+      }
+      return;
+    }
     if (code === 'Digit1' || code === 'Digit2' || code === 'Digit3') {
       if (state.mode === 'playing' && !state.wheelOpen && !state.helpOpen && state.tool === 'shovel') {
         e.preventDefault();
@@ -3051,28 +3049,14 @@
     if (state.tool === 'shovel') {
       tryPlant();
     } else if (state.tool === 'net') {
-      if (state.netHold) return;
-      state.netHold = true;
-      state.netHoldStart = state.time;
-      state.sneaking = false;
-      updateStatusUI();
-      updateActionHint();
+      startSwing();
     }
   }
 
   function onWindowMouseUp(e) {
     if (e.button === 2) {
       state.lookDragging = false;
-      return;
     }
-    if (e.button !== 0) return;
-    if (!state.netHold) return;
-    const shouldSwing = state.mode === 'playing' && !state.wheelOpen && !state.helpOpen;
-    state.netHold = false;
-    state.sneaking = false;
-    if (shouldSwing) startSwing();
-    updateStatusUI();
-    updateActionHint();
   }
 
   function onMouseMove(e) {
@@ -3112,7 +3096,6 @@
     if (state.pointerLocked) {
       state.pointerFailed = false;
     } else if (state.mode === 'playing' && !state.wheelOpen && !state.testMode && !state.silent) {
-      cancelNetHold();
       state.keys.clear();
       pauseGame();
     }
@@ -3136,7 +3119,6 @@
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', () => {
       state.keys.clear();
-      cancelNetHold();
       state.lookDragging = false;
     });
     ui.canvas.addEventListener('mousedown', onCanvasMouseDown);
@@ -3355,37 +3337,15 @@
     r.tz = z;
     r.vx = 0;
     r.vz = 0;
-    r.notice = 0;
-    r.alerted = false;
-    r.alertHold = 0;
-    r.stunT = 0;
-    r.tiredT = 0;
-    r.fleeT = 0;
-    r.dashT = 0;
-    r.rollT = 0;
     r.waitT = 99;
     r.nextWanderAt = state.time + 99;
     r.group.position.set(x, 0.02, z);
-    if (r.parts && r.parts.alert) r.parts.alert.visible = false;
-  }
-
-  function debugParkOthers(except) {
-    const spots = [[-4.2, -4.2], [4.2, -4.2], [-4.2, 4.2], [4.2, 4.2]];
-    let best = spots[0];
-    let bestD = -1;
-    for (const s of spots) {
-      const d = Math.hypot(s[0] - except.x, s[1] - except.z);
-      if (d > bestD) { bestD = d; best = s; }
-    }
-    for (const r of state.runners) {
-      if (r !== except) debugPlaceRunner(r, best[0], best[1]);
-    }
+    if (r.parts && r.parts.starMark) r.parts.starMark.visible = true;
   }
 
   function debugCatchOne(r) {
     if (!r) return false;
     debugPlaceRunner(r, 0, 2.4);
-    debugParkOthers(r);
     state.player.pos.set(-1.05, 0, 2.4);
     state.player.vx = 0;
     state.player.vz = 0;
@@ -3393,7 +3353,8 @@
     state.swing.active = false;
     state.swing.t = 0;
     state.swing.hitDone = false;
-    const started = startSwing();
+    ui.canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true }));
+    const started = state.swing.active;
     if (started) stepSim(0.15, 1 / 120);
     stepSim(0.25);
     return started;
@@ -3407,40 +3368,54 @@
     if (crop.age >= crop.growTime) {
       crop.age = crop.growTime;
       crop.mature = true;
-      crop.readyAt = state.time + 9999;
     }
     updateCropGrowthVisual(crop);
     updateCropRing(plot);
     return crop;
   }
 
-  function debugWakeAt(plotIndex, type) {
+  function debugEscapeAt(plotIndex, type) {
     const plot = plots[plotIndex];
     if (!plot || plot.crop) return null;
     const crop = createCrop(type, plot);
     crop.age = crop.growTime;
     crop.mature = true;
-    crop.readyAt = state.time - 1;
-    wakeCrop(crop, plot);
-    return crop;
+    state.forceNextHarvest = 'escape';
+    return harvestCrop(crop) && crop.stage === 'escape' ? crop : null;
   }
 
   function runSelfTest() {
     const results = [];
     const ok = (name, cond, detail) => results.push({ name, ok: !!cond, detail: detail == null ? '' : String(detail) });
+    const press = (code) => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }));
+      window.dispatchEvent(new KeyboardEvent('keyup', { code, key: code, bubbles: true, cancelable: true }));
+    };
+    const harvestHere = (crop) => {
+      state.player.pos.set(crop.x, 0, crop.z);
+      state.player.vx = 0;
+      state.player.vz = 0;
+      press('KeyE');
+    };
+    const triggerAt = (plotIndex, type) => {
+      const crop = debugPlantPreview(plotIndex, type, 1);
+      state.forceNextHarvest = 'escape';
+      if (crop) harvestHere(crop);
+      return crop;
+    };
     try {
       state.testMode = true;
       startGame({ noLock: true, silent: true });
 
       ok('starts with shovel and three seed types', state.tool === 'shovel' && SEED_ORDER.length === 3 && !!SEEDS.carrot && !!SEEDS.tomato && !!SEEDS.pumpkin, state.tool + '/' + SEED_ORDER.length);
       ok('tool wheel contains exactly shovel and net', ui.wheelItems.length === 2 && ui.wheelItems.some((el) => el.dataset.tool === 'shovel') && ui.wheelItems.some((el) => el.dataset.tool === 'net'), ui.wheelItems.length);
+      ok('old goal/combo/score HUD is gone', !document.getElementById('goalCaught') && !document.getElementById('comboChip') && !document.getElementById('score') && !document.getElementById('awakeCount'), 'legacy HUD');
+      ok('start button copy is present for the new loop', !!document.getElementById('startBtn') && ui.loopSteps.length === 3, ui.loopSteps.length);
 
       const s0 = state.sprintMode;
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft', key: 'Shift', bubbles: true, cancelable: true }));
-      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ShiftLeft', key: 'Shift', bubbles: true }));
+      press('ShiftLeft');
       const s1 = state.sprintMode;
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft', key: 'Shift', bubbles: true, cancelable: true }));
-      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ShiftLeft', key: 'Shift', bubbles: true }));
+      press('ShiftLeft');
       ok('Shift toggles sprint and walk', s0 === false && s1 === true && state.sprintMode === false, s0 + '>' + s1 + '>' + state.sprintMode);
 
       const seedBefore = state.seedIndex;
@@ -3449,151 +3424,115 @@
       state.seedIndex = 0;
       updateSeedUI();
 
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab', key: 'Tab', bubbles: true, cancelable: true }));
+      press('Tab');
       ok('Tab opens the tool wheel', state.wheelOpen && ui.wheelOverlay.classList.contains('show'), state.wheelOpen);
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab', key: 'Tab', bubbles: true, cancelable: true }));
+      press('Tab');
       ok('Tab closes the tool wheel', !state.wheelOpen && !ui.wheelOverlay.classList.contains('show'), state.wheelOpen);
 
-      const planted = [];
-      for (let i = 0; i < 3; i++) {
-        const plot = plots[i];
-        state.player.pos.set(plot.x, 0, plot.z);
-        state.player.vx = 0;
-        state.player.vz = 0;
-        updateTargetPlot();
-        const okTarget = state.targetPlot === plot;
-        const okPlant = tryPlant();
-        ok('plant ' + (i + 1) + ' targets nearest empty plot', okTarget, state.targetPlot && state.targetPlot.index);
-        ok('plant ' + (i + 1) + ' is planted in one left click', okPlant && !!plot.crop && plot.crop.type === SEED_ORDER[0], okPlant);
-        planted.push(plot);
-      }
-      ok('three crops are growing', plots.filter((p) => !!p.crop).length === 3, plots.filter((p) => !!p.crop).length);
-      for (const plot of planted) {
-        if (plot.crop) plot.crop.age = plot.crop.growTime - 0.01;
-      }
-      stepSim(0.02);
-      ok('crops mature after their growth time', planted.every((p) => !p.crop || p.crop.mature), planted.map((p) => p.crop && p.crop.mature).join(','));
-      stepSim(1.0);
-      ok('mature crops wake into runners', state.runners.length === 3, state.runners.length);
-      ok('woken crops leave their plots empty', planted.every((p) => p.crop === null), planted.map((p) => !!p.crop).join(','));
-      ok('woken crops show faces and legs', state.runners.every((r) => r.parts.face.visible && r.parts.legs.visible), state.runners.length);
-
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab', key: 'Tab', bubbles: true, cancelable: true }));
+      press('Tab');
       const netItem = ui.wheelItems.find((el) => el.dataset.tool === 'net');
       if (netItem) netItem.click();
-      ok('tool wheel selects the bug net', state.tool === 'net' && !state.wheelOpen, state.tool);
+      ok('the tool wheel selects the bug net', state.tool === 'net' && !state.wheelOpen, state.tool);
+      state.tool = 'shovel';
+      updateSeedUI();
 
-      const first = state.runners[0];
-      debugPlaceRunner(first, 0, 2.4);
-      debugParkOthers(first);
-      state.player.pos.set(0, 0, 9.4);
+      const p0 = plots[0];
+      state.player.pos.set(p0.x, 0, p0.z);
       state.player.vx = 0;
       state.player.vz = 0;
+      updateTargetPlot();
       ui.canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true }));
-      ok('holding the net starts a press', state.netHold === true, state.netHold);
-      stepSim(SNEAK_HOLD_DELAY + 0.04);
-      ok('holding enters sneak mode', state.sneaking === true, state.sneaking);
-      state.player.pos.set(-1.05, 0, 2.4);
-      state.player.vx = 0;
-      state.player.vz = 0;
-      aimCameraAtPoint(0, 2.4);
-      window.dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true, cancelable: true }));
-      ok('releasing the hold swings the net', state.swing.active === true, state.swing.active);
-      ok('releasing ends sneak mode', state.sneaking === false, state.sneaking);
-      stepSim(0.15, 1 / 120);
-      ok('net swing catches an awakened crop', state.caught === 1 && !state.runners.includes(first), state.caught);
-      stepSim(0.28);
-
-      const second = state.runners.find((r) => !r.isKing);
-      if (second) debugCatchOne(second);
-      ok('two fast catches chain the combo', state.comboCount >= 2 && state.bestCombo >= 2, state.comboCount + '/' + state.bestCombo);
-      ok('combo multiplies the catch value', state.score >= 36, state.score);
-      stepSim(0.3);
-
-      let remaining = state.runners.find((r) => !r.isKing);
-      if (!remaining) {
-        selectTool('shovel');
-        const plot = plots.find((p) => !p.crop);
-        if (plot) {
-          state.player.pos.set(plot.x, 0, plot.z);
-          updateTargetPlot();
-          tryPlant();
-          if (plot.crop) {
-            plot.crop.age = plot.crop.growTime;
-            stepSim(0.02);
-            stepSim(1.0);
-          }
-        }
-        selectTool('net');
-        remaining = state.runners.find((r) => !r.isKing);
-      }
-      if (remaining) {
-        const escBefore = state.escaped;
-        const dbgTime = state.time;
-        remaining.escapeAt = state.time + 0.02;
-        stepSim(0.25);
-        ok('uncaught crop burrows away softly', state.escaped > escBefore && !state.runners.includes(remaining), 'esc ' + escBefore + '->' + state.escaped + ' ea ' + remaining.escapeAt + ' t ' + dbgTime + '->' + state.time + ' present ' + state.runners.includes(remaining));
-      } else {
-        ok('uncaught crop burrows away softly', false, 'no runner available');
-      }
-
-      let guard = 0;
-      while (state.caught < 5 && guard++ < 10) {
-        let r = state.runners.find((x) => !x.isKing);
-        if (!r) {
-          selectTool('shovel');
-          const plot = plots.find((p) => !p.crop);
-          if (!plot) break;
-          state.player.pos.set(plot.x, 0, plot.z);
-          state.player.vx = 0;
-          state.player.vz = 0;
-          updateTargetPlot();
-          if (!tryPlant()) break;
-          const c = plot.crop;
-          if (!c) break;
-          c.age = c.growTime;
-          stepSim(0.02);
-          stepSim(1.0);
-          selectTool('net');
-          r = state.runners.find((x) => !x.isKing);
-          if (!r) break;
-        }
-        debugCatchOne(r);
-      }
-      ok('goal of five catches is reached', state.caught >= 5 && state.goalDone === true, state.caught + '/' + state.goalDone);
-
-      stepSim(2.7);
-      const kingPlot = plots.find((p) => p.crop && p.crop.isKing);
-      ok('dream king crop appears after five catches', !!kingPlot && state.king.active === true, kingPlot ? kingPlot.index : 'none');
-      if (kingPlot && kingPlot.crop) {
-        kingPlot.crop.age = kingPlot.crop.growTime;
+      ok('left-click planting puts a seed in the nearest empty plot', !!p0.crop, p0.crop ? p0.crop.name : 'empty');
+      if (p0.crop) {
+        p0.crop.age = p0.crop.growTime - 0.01;
         stepSim(0.02);
-        stepSim(1.0);
       }
-      const kingRun = state.runners.find((r) => r.isKing);
-      ok('dream king wakes up', !!kingRun, !!kingRun);
-      if (kingRun) {
-        debugPlaceRunner(kingRun, 0, 2.4);
-        debugParkOthers(kingRun);
-        state.player.pos.set(-1.05, 0, 2.4);
-        state.player.vx = 0;
-        state.player.vz = 0;
-        aimCameraAtPoint(0, 2.4);
-        state.swing.active = false;
-        state.swing.t = 0;
-        state.swing.hitDone = false;
-        startSwing();
-        stepSim(0.15, 1 / 120);
-        ok('king survives the first net hit', state.runners.includes(kingRun) && kingRun.hitCount === 1, kingRun.hitCount);
-        state.player.pos.set(-1.05, 0, 2.4);
-        aimCameraAtPoint(kingRun.x, kingRun.z);
-        state.swing.active = false;
-        state.swing.t = 0;
-        state.swing.hitDone = false;
-        startSwing();
-        stepSim(0.15, 1 / 120);
-        ok('king is captured on the second hit', !state.runners.includes(kingRun) && state.king.caught === 1, state.king.caught);
+      ok('a planted crop matures after its grow time', !!p0.crop && p0.crop.mature, p0.crop ? p0.crop.age : 'empty');
+      const c0 = p0.crop;
+      stepSim(2);
+      ok('mature crops wait on their plot instead of escaping', !!c0 && c0.mature && p0.crop === c0 && c0.stage === 'plot' && state.runners.length === 0, c0 ? c0.stage : 'none');
+
+      state.forceNextHarvest = 'normal';
+      harvestHere(c0);
+      ok('E harvest reaches a normal harvest without an escape', p0.crop === null && c0.stage === 'done' && state.plainHarvests === 1 && state.runners.length === 0, 'plain ' + state.plainHarvests);
+
+      const c1 = triggerAt(1, 'tomato');
+      ok('harvesting can trigger a flying-star possession', !!c1 && state.runners.length === 1 && c1.stage === 'escape' && plots[1].crop === null && state.escapesTriggered === 1 && state.meteors === 0, c1 ? c1.stage + '/' + state.runners.length : 'none');
+      ok('the escape window starts at sixty seconds', !!c1 && Math.abs((c1.escapeEndsAt - state.time) - ESCAPE_TIMEOUT) < 0.2, c1 ? c1.escapeEndsAt - state.time : 'no crop');
+
+      const c2 = triggerAt(2, 'pumpkin');
+      ok('a second escape is blocked while one is active', state.runners.length === 1 && !!c2 && c2.stage === 'done' && c2.group.parent === null && state.escapesTriggered === 1 && state.plainHarvests === 2, c2 ? c2.stage + '/' + state.runners.length : 'none');
+
+      state.player.pos.set(SCARECROW_POS.x, 0, SCARECROW_POS.z);
+      press('KeyE');
+      ok('E toggles the scarecrow calm switch', state.scarecrow.calm === true, state.scarecrow.calm);
+      ok('calm switch does not cancel an active escape', state.runners.length === 1 && c1.stage === 'escape', state.runners.length);
+
+      state.tool = 'net';
+      updateSeedUI();
+      const caught = debugCatchOne(state.runners[0]);
+      ok('the bug net catches the escaping crop', caught && state.runners.length === 0 && state.meteors === 1 && state.taggedHarvests === 1, caught + '/' + state.meteors + '/' + state.taggedHarvests);
+      ok('captured crop leaves its original plot empty', plots[1].crop === null, plots[1].crop ? 'occupied' : 'empty');
+
+      startGame({ noLock: true, silent: true });
+      ok('restart clears the scarecrow and all counters', state.scarecrow.calm === false && state.runners.length === 0 && state.settled.length === 0 && state.meteors === 0 && state.taggedHarvests === 0 && state.plainHarvests === 0, 'reset');
+
+      state.player.pos.set(SCARECROW_POS.x, 0, SCARECROW_POS.z);
+      press('KeyE');
+      const blocked = debugPlantPreview(0, 'carrot', 1);
+      state.forceNextHarvest = 'escape';
+      harvestHere(blocked);
+      ok('scarecrow calm suppresses new escapes', state.scarecrow.calm === true && state.runners.length === 0 && blocked.stage === 'done' && state.escapesTriggered === 0 && state.plainHarvests === 1, blocked.stage + '/' + state.escapesTriggered);
+      state.player.pos.set(SCARECROW_POS.x, 0, SCARECROW_POS.z);
+      press('KeyE');
+      ok('the scarecrow switch can be turned back off', state.scarecrow.calm === false, state.scarecrow.calm);
+
+      startGame({ noLock: true, silent: true });
+      const q1 = triggerAt(0, 'carrot');
+      let q1Caught = false;
+      if (state.runners[0]) {
+        state.tool = 'net';
+        q1Caught = debugCatchOne(state.runners[0]);
       }
+      const q2 = triggerAt(1, 'tomato');
+      let q2Caught = false;
+      if (state.runners[0]) {
+        state.tool = 'net';
+        q2Caught = debugCatchOne(state.runners[0]);
+      }
+      const q3 = triggerAt(2, 'pumpkin');
+      ok('two escapes and captures fit the session quota', q1Caught && q2Caught && state.escapesTriggered === 2 && state.meteors === 2 && state.taggedHarvests === 2 && q1.stage === 'captured' && q2.stage === 'captured', state.escapesTriggered + '/' + state.meteors);
+      ok('a later harvest no longer triggers once the quota is spent', !!q3 && q3.stage === 'done' && state.runners.length === 0 && state.plainHarvests === 1, q3 ? q3.stage : 'none');
+
+      startGame({ noLock: true, silent: true });
+      const timed = triggerAt(0, 'carrot');
+      debugPlaceRunner(timed, 2.0, 1.0);
+      timed.escapeEndsAt = state.time + 0.001;
+      const beforeX = timed.x;
+      const beforeZ = timed.z;
+      stepSim(0.02);
+      ok('a timed-out crop settles where it stopped', state.runners.length === 0 && state.settled.length === 1 && timed.stage === 'settled' && Math.abs(timed.x - beforeX) < 0.001 && Math.abs(timed.z - beforeZ) < 0.001, timed.stage + ' ' + timed.x + ',' + timed.z);
+      ok('the settled crop is not put back on its plot', plots[0].crop === null && timed.group.parent !== null, plots[0].crop ? 'on plot' : 'free');
+      state.player.pos.set(timed.x, 0, timed.z);
+      press('KeyE');
+      ok('a timed-out crop is harvested as an ordinary crop', state.plainHarvests === 1 && state.settled.length === 0 && state.meteors === 0 && state.taggedHarvests === 0 && state.runners.length === 0, state.plainHarvests + '/' + state.meteors);
+
+      startGame({ noLock: true, silent: true });
+      const ranger = triggerAt(0, 'carrot');
+      debugPlaceRunner(ranger, ranger.homeX + (ESCAPE_LEASH_CELLS - 0.1) * PLOT_GRID.x, ranger.homeZ);
+      state.player.pos.set(ranger.x - 1.0, 0, ranger.z);
+      stepSim(0.8);
+      const cells = Math.hypot((ranger.x - ranger.homeX) / PLOT_GRID.x, (ranger.z - ranger.homeZ) / PLOT_GRID.z);
+      ok('an escape stays inside its five-plot leash', ranger.stage === 'escape' && cells <= ESCAPE_LEASH_CELLS + 0.01, cells);
+      ok('an escape stays inside the play bounds', ranger.x >= BOUNDS.minX && ranger.x <= BOUNDS.maxX && ranger.z >= BOUNDS.minZ && ranger.z <= BOUNDS.maxZ, ranger.x + ',' + ranger.z);
+
+      state.player.pos.set(0, 0, 4);
+      pauseGame();
+      const pausedTime = state.time;
+      const pausedEnd = ranger.escapeEndsAt;
+      stepSim(1);
+      ok('pause freezes the escape clock', state.mode === 'paused' && state.time === pausedTime && ranger.escapeEndsAt === pausedEnd, state.mode + '/' + state.time);
+      resumeGame();
 
       const errs = window.__rg3dErrors || [];
       ok('no runtime errors', errs.length === 0, errs.join(' | '));
@@ -3628,14 +3567,15 @@
 
   function applyScenario(name) {
     if (!name || name === 'title') return;
-    if (!['play', 'awake', 'wheel', 'help'].includes(name)) return;
+    if (!['play', 'escape', 'wheel', 'help'].includes(name)) return;
     state.testMode = true;
     startGame({ noLock: true, silent: true });
 
     if (name === 'play') {
+      debugPlantPreview(10, 'tomato', 1.0);
       debugPlantPreview(5, 'carrot', 0.5);
       debugPlantPreview(6, 'tomato', 0.82);
-      debugPlantPreview(7, 'pumpkin', 1.0);
+      debugPlantPreview(7, 'pumpkin', 0.62);
       state.tool = 'shovel';
       state.seedIndex = 0;
       state.player.pos.copy(START_POS);
@@ -3646,33 +3586,21 @@
       state.camera.pitch = 0.30;
       state.targetPlot = null;
       updateTargetPlot();
-      setCoach('等它们成熟——熟透的作物会自己醒来撒欢。', false);
+      setCoach('成熟后按 E 收获；被飞流星附身时，60 秒内用捕虫网抓回。', false);
       finalizePreview();
       return;
     }
 
-    if (name === 'awake') {
-      state.caught = 2;
-      state.score = 44;
+    if (name === 'escape') {
       debugPlantPreview(4, 'pumpkin', 0.72);
-      const carrotRun = debugWakeAt(7, 'carrot');
-      const tomatoRun = debugWakeAt(10, 'tomato');
+      const carrotRun = debugEscapeAt(7, 'carrot');
       if (carrotRun) {
         debugPlaceRunner(carrotRun, -1.4, 2.7);
         updateRunnerVisual(carrotRun, 0.016, false, 0);
       }
-      if (tomatoRun) {
-        debugPlaceRunner(tomatoRun, 1.4, 2.55);
-        tomatoRun.alerted = true;
-        tomatoRun.alertHold = 999;
-        tomatoRun.notice = 0;
-        updateRunnerVisual(tomatoRun, 0.016, false, 0);
-      }
       state.tool = 'net';
-      state.seedIndex = 1;
-      state.netHold = true;
-      state.netHoldStart = state.time;
-      state.sneaking = true;
+      state.seedIndex = 0;
+      state.sprintMode = false;
       state.player.pos.set(-0.15, 0, 4.35);
       state.player.vx = 0;
       state.player.vz = 0;
@@ -3682,7 +3610,7 @@
       state.camera.yaw = 0.03;
       state.camera.pitch = 0.30;
       state.targetPlot = null;
-      setCoach('潜行中：松开左键就会挥网！', false);
+      setCoach('飞流星附身了！左键朝它挥网，在 60 秒内抓回。', false);
       finalizePreview();
       return;
     }
@@ -3698,7 +3626,7 @@
       state.camera.yaw = 0;
       state.camera.pitch = 0.30;
       updateTargetPlot();
-      setCoach('选择工具：铲子种地，捕虫网抓醒菜。', false);
+      setCoach('选择工具：铲子种地，捕虫网抓逃跑的作物。', false);
       finalizePreview();
       openWheel();
       return;
@@ -3729,9 +3657,10 @@
       get character() { return char; },
       api: {
         startGame, resetRound, pauseGame, resumeGame, updateGame, stepSim, tryPlant,
+        harvestCrop, interact, toggleScarecrow, findNearestMatureCrop,
         selectTool, selectSeedIndex, cycleSeed, startSwing, aimCameraAtPoint,
         openWheel, closeWheel, toggleWheel, toggleSprint, toggleMute,
-        debugPlaceRunner, debugParkOthers, debugCatchOne, debugPlantPreview, debugWakeAt,
+        debugPlaceRunner, debugCatchOne, debugPlantPreview, debugEscapeAt,
         applyScenario, runSelfTest, updateCamera, updateCharacterVisual,
       },
     };
