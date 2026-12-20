@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#153447">
-<title>跑跑菜园 3D · 星布谷地种植玩法概念原型</title>
+<title>逃跑的作物 3D · 星布谷地种植玩法概念原型</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -55,14 +55,6 @@
     <circle cx="26" cy="40" r="1.6" fill="#5b2e19"/><circle cx="38" cy="40" r="1.6" fill="#5b2e19"/>
     <path d="M28 46c2 2 6 2 8 0" fill="none" stroke="#7a3b1f" stroke-width="2" stroke-linecap="round"/>
   </symbol>
-  <symbol id="i-crown" viewBox="0 0 64 64">
-    <path d="M10 46l4-24 12 10L32 12l6 20 12-10 4 24Z" fill="#ffd35c" stroke="#c88d23" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect x="12" y="44" width="40" height="8" rx="3" fill="#f0b53a"/>
-  </symbol>
-  <symbol id="i-coin" viewBox="0 0 64 64">
-    <circle cx="32" cy="32" r="24" fill="#ffd35c" stroke="#dfa633" stroke-width="3"/>
-    <path d="M32 15l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z" fill="#fff3c4" stroke="#d99a29" stroke-width="2" stroke-linejoin="round"/>
-  </symbol>
   <symbol id="i-basket" viewBox="0 0 64 64">
     <path d="M13 27h38l-5 23c-1 4-4 6-8 6H26c-4 0-7-2-8-6Z" fill="#df9a4f" stroke="#a56734" stroke-width="2.5"/>
     <path d="M32 27c-1-10-7-15-13-15-4 0-7 2-9 5 5 1 9 4 12 10M32 27c1-10 7-15 13-15 4 0 7 2 9 5-5 1-9 4-12 10" fill="none" stroke="#a56734" stroke-width="3" stroke-linecap="round"/>
@@ -90,11 +82,6 @@
   <symbol id="i-play" viewBox="0 0 64 64">
     <path d="M22 13c0-3 3-5 6-3l25 19c3 2 3 6 0 8L28 56c-3 2-6 0-6-3Z" fill="currentColor"/>
   </symbol>
-  <symbol id="i-camera" viewBox="0 0 64 64">
-    <rect x="8" y="18" width="48" height="32" rx="8" fill="none" stroke="currentColor" stroke-width="4"/>
-    <circle cx="32" cy="34" r="9" fill="none" stroke="currentColor" stroke-width="4"/>
-    <path d="M16 18l4-6h24l4 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
-  </symbol>
   <symbol id="i-wheel" viewBox="0 0 64 64">
     <circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="4"/>
     <circle cx="32" cy="32" r="5" fill="currentColor"/>
@@ -103,49 +90,43 @@
 </svg>
 
 <div id="app">
-  <canvas id="scene" tabindex="-1" aria-label="跑跑菜园 3D 游戏画面"></canvas>
+  <canvas id="scene" tabindex="-1" aria-label="逃跑的作物 3D 游戏画面"></canvas>
   <div class="vignette" aria-hidden="true"></div>
 
   <div id="hud" class="hud is-hidden">
     <div class="hud-top-left">
-      <div class="brand-chip"><span class="brand-mark"><svg class="icon"><use href="#i-leaf"></use></svg></span><span class="brand-text">跑跑菜园</span><span class="brand-tag">3D</span></div>
+      <div class="brand-chip"><span class="brand-mark"><svg class="icon"><use href="#i-leaf"></use></svg></span><span class="brand-text">逃跑的作物</span><span class="brand-tag">3D</span></div>
       <div class="quest-card">
-        <div class="quest-head"><span class="quest-dot"></span><span>醒菜时刻</span><small>核心循环</small></div>
+        <div class="quest-head"><span class="quest-dot"></span><span>玩法循环</span><small>收获时的小插曲</small></div>
         <ol class="loop-steps" id="loopSteps">
-          <li data-step="1"><b>1</b><span>Tab 拿铲子 · 滚轮切种子 · 左键种下</span></li>
-          <li data-step="2"><b>2</b><span>等它成熟，作物会自己醒来撒欢</span></li>
-          <li data-step="3"><b>3</b><span>Tab 换捕虫网，按住左键潜行接近</span></li>
-          <li data-step="4"><b>4</b><span>松开左键挥网抓回，3 秒内连抓叠倍率</span></li>
+          <li data-step="1"><b>1</b><span>左键种下，等它成熟</span></li>
+          <li data-step="2"><b>2</b><span>按 E 收获；有概率被飞流星附身</span></li>
+          <li data-step="3"><b>3</b><span>Tab 换捕虫网，60 秒内抓回</span></li>
         </ol>
-        <div class="quest-foot"><span class="quest-keys"><kbd>Tab</kbd> 工具轮盘</span><span class="quest-keys"><kbd>Shift</kbd> 切换疾跑</span></div>
+        <div class="quest-foot"><span class="quest-keys"><kbd>E</kbd> 收获 / 稻草人</span><span class="quest-keys"><kbd>Tab</kbd> 工具轮盘</span></div>
       </div>
     </div>
 
     <div class="hud-top-center">
       <div class="stat-row">
-        <div class="stat-pill goal-pill" title="试玩目标：抓回 5 株醒菜">
+        <div class="stat-pill" title="捕获逃跑作物后获得的飞流星">
           <svg class="icon icon-star"><use href="#i-sparkle"></use></svg>
-          <span>抓回醒菜</span>
-          <strong><em id="goalCaught">0</em>/5</strong>
-          <span class="goal-pips" id="goalPips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span>飞流星</span>
+          <strong id="meteorCount">0</strong>
         </div>
-        <div class="stat-pill" title="星币">
-          <svg class="icon icon-coin"><use href="#i-coin"></use></svg>
-          <span>星币</span><strong id="score">0</strong>
-        </div>
-        <div class="stat-pill" title="收成">
+        <div class="stat-pill" title="带流星标签的收成">
           <svg class="icon"><use href="#i-basket"></use></svg>
-          <span>收成</span><strong id="caught">0</strong>
+          <span>流星收成</span><strong id="taggedCount">0</strong>
         </div>
-        <div class="stat-pill" title="正在撒欢的作物">
-          <svg class="icon icon-sprout"><use href="#i-sprout"></use></svg>
-          <span>醒菜</span><strong id="awakeCount">0</strong>
+        <div class="stat-pill" title="没有流星标签的普通收成">
+          <svg class="icon"><use href="#i-sprout"></use></svg>
+          <span>普通收成</span><strong id="plainCount">0</strong>
         </div>
       </div>
       <div id="coach" class="coach" role="status" aria-live="polite">靠近空土，左键种下第一颗种子。</div>
-      <div id="comboChip" class="combo-chip" aria-hidden="true">
-        <span id="comboText">连抓 ×2</span>
-        <i class="combo-bar"><b id="comboFill"></b></i>
+      <div id="escapeChip" class="escape-chip" aria-hidden="true">
+        <span id="escapeText">飞流星附身中</span>
+        <i class="escape-bar"><b id="escapeFill"></b></i>
       </div>
     </div>
 
@@ -162,8 +143,6 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <div id="reticle" class="reticle is-hidden" aria-hidden="true"><i></i></div>
-    <div id="stealthChip" class="stealth-chip is-hidden">潜行中 · 松开左键挥网</div>
-
     <div id="actionHint" class="action-hint is-hidden"></div>
 
     <div class="seed-dock">
@@ -177,17 +156,17 @@
           <button class="seed-slot is-active" data-seed="carrot" type="button" title="胡萝卜种子：成长 7 秒">
             <span class="seed-key">1</span>
             <svg class="icon seed-icon"><use href="#i-carrot"></use></svg>
-            <span class="seed-name">胡萝卜</span><small>7s · 12</small>
+            <span class="seed-name">胡萝卜</span><small>7s</small>
           </button>
           <button class="seed-slot" data-seed="tomato" type="button" title="番茄种子：成长 8.5 秒">
             <span class="seed-key">2</span>
             <svg class="icon seed-icon"><use href="#i-tomato"></use></svg>
-            <span class="seed-name">番茄</span><small>8.5s · 20</small>
+            <span class="seed-name">番茄</span><small>8.5s</small>
           </button>
           <button class="seed-slot" data-seed="pumpkin" type="button" title="南瓜种子：成长 10 秒">
             <span class="seed-key">3</span>
             <svg class="icon seed-icon"><use href="#i-pumpkin"></use></svg>
-            <span class="seed-name">南瓜</span><small>10s · 34</small>
+            <span class="seed-name">南瓜</span><small>10s</small>
           </button>
         </div>
       </div>
@@ -196,7 +175,7 @@
 
     <div class="hud-bottom-left">
       <div class="mode-chip" id="moveModeChip">走路</div>
-      <div class="key-hints"><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 切换疾跑 / 走路</span><span><kbd>鼠标</kbd> 镜头</span></div>
+      <div class="key-hints"><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 切换疾跑 / 走路</span><span><kbd>E</kbd> 收获 / 稻草人</span><span><kbd>鼠标</kbd> 镜头</span></div>
     </div>
 
     <div class="hud-bottom-right">
@@ -226,7 +205,7 @@
         <button class="wheel-item" data-tool="net" type="button">
           <span class="wheel-item-icon"><svg class="icon"><use href="#i-net"></use></svg></span>
           <strong>捕虫网</strong>
-          <small>潜行 · 抓捕醒菜</small>
+          <small>靠近 · 出网抓回</small>
           <span class="wheel-current">当前</span>
         </button>
       </div>
@@ -238,14 +217,14 @@
     <div class="title-panel">
       <button id="titleSoundBtn" class="icon-btn title-sound" type="button" aria-label="开关声音" title="开关声音"><svg class="icon"><use href="#i-sound-on"></use></svg></button>
       <div class="eyebrow"><span class="eyebrow-dot"></span>星布谷地 · 种植玩法概念原型 3D</div>
-      <h1 id="gameTitle">跑跑菜园</h1>
-      <p class="tagline">种下去，等它熟——<br>等等，它怎么长腿跑了？！</p>
+      <h1 id="gameTitle">逃跑的作物</h1>
+      <p class="tagline">种下去，等它熟——<br>收菜的时候，飞流星偶尔会抢先一步。</p>
       <div class="loop-row" aria-label="核心循环">
         <span class="loop-pill">播种</span><span class="loop-arrow">→</span>
         <span class="loop-pill">成熟</span><span class="loop-arrow">→</span>
-        <span class="loop-pill hot">醒菜时刻</span><span class="loop-arrow">→</span>
-        <span class="loop-pill">捕虫网抓回</span><span class="loop-arrow">→</span>
-        <span class="loop-pill">收成</span>
+        <span class="loop-pill">收获</span><span class="loop-arrow">→</span>
+        <span class="loop-pill hot">飞流星附身</span><span class="loop-arrow">→</span>
+        <span class="loop-pill">捕虫网抓回</span>
       </div>
       <div class="controls-grid title-controls">
         <div class="ctrl"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>移动</span></div>
@@ -253,10 +232,11 @@
         <div class="ctrl"><span class="keys"><kbd>Shift</kbd></span><span>切换 疾跑 / 走路</span></div>
         <div class="ctrl"><span class="keys"><kbd>Tab</kbd></span><span>工具轮盘：铲子 / 捕虫网</span></div>
         <div class="ctrl"><span class="keys"><kbd>滚轮</kbd></span><span>拿铲子时切换三种种子</span></div>
-        <div class="ctrl"><span class="keys"><kbd>左键</kbd></span><span>一步种下 · 挥网</span></div>
-        <div class="ctrl wide"><span class="keys"><kbd>捕虫网</kbd></span><span>点按 = 直接挥网　·　按住 = 潜行慢走，松开时挥网</span></div>
+        <div class="ctrl"><span class="keys"><kbd>左键</kbd></span><span>一步种下 · 直接挥网</span></div>
+        <div class="ctrl"><span class="keys"><kbd>E</kbd></span><span>收获成熟作物 / 切换稻草人“平静”</span></div>
+        <div class="ctrl wide"><span class="keys"><kbd>60 秒</kbd></span><span>没抓到，飞流星会离开；作物停在原地变回普通成熟作物。</span></div>
       </div>
-      <p class="title-note">作物成熟后会自己醒来、长出小腿在菜地里撒欢。按住左键潜行靠近，再松开左键，用捕虫网把它们请回篮子。</p>
+      <p class="title-note">收获成熟作物时，飞流星可能突然附身逃跑。切到捕虫网，靠近并瞄准，在 1 分钟内抓回，获得飞流星与带「流星」标签的作物；想安静收菜，就打开稻草人的「平静」。</p>
       <button id="startBtn" class="primary-btn" type="button"><span>开始种地</span><i class="btn-spark">✦</i></button>
       <p class="title-foot">键鼠操作 · 非官方概念原型 · 不提取游戏原始素材</p>
     </div>
@@ -279,20 +259,20 @@
   <div id="helpOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle" aria-hidden="true">
     <div class="panel help-panel">
       <div class="eyebrow"><span class="eyebrow-dot"></span>菜园小知识</div>
-      <h2 id="helpTitle">这些家伙可不好抓</h2>
+      <h2 id="helpTitle">收获时的小插曲</h2>
       <div class="help-grid">
-        <div class="help-card"><div class="help-icon"><svg class="icon"><use href="#i-carrot"></use></svg></div><div><h3>胡萝卜</h3><p>蹦蹦跳跳，跑急了会累。耐力一般，适合练手。</p></div></div>
-        <div class="help-card"><div class="help-icon"><svg class="icon"><use href="#i-tomato"></use></svg></div><div><h3>番茄</h3><p>突然一阵猛冲，然后原地大喘气。趁它停住再挥网。</p></div></div>
-        <div class="help-card"><div class="help-icon"><svg class="icon"><use href="#i-pumpkin"></use></svg></div><div><h3>南瓜</h3><p>平时慢吞吞，受惊会突然翻滚加速。值钱，但费耐心。</p></div></div>
-        <div class="help-card king"><div class="help-icon"><svg class="icon"><use href="#i-crown"></use></svg></div><div><h3>梦幻果王</h3><p>抓回 5 株醒菜后现身。要命中两次才能收服，第二次才是真正的捕捉。</p></div></div>
+        <div class="help-card"><div class="help-icon"><svg class="icon"><use href="#i-sprout"></use></svg></div><div><h3>收获时才判定</h3><p>成熟作物会停在原地。按 E 收获的那一刻，飞流星才可能附身并逃跑。</p></div></div>
+        <div class="help-card"><div class="help-icon"><svg class="icon"><use href="#i-net"></use></svg></div><div><h3>网要自己挥</h3><p>切到捕虫网，靠近并按左键出网。逃跑的作物只在原成熟地块周围五格内活动。</p></div></div>
+        <div class="help-card"><div class="help-icon"><svg class="icon"><use href="#i-sparkle"></use></svg></div><div><h3>流星标签</h3><p>抓住后获得飞流星与带「流星」标签的作物。正式系统中，它能让售价更高、烹饪更易出高阶料理，炫耀时还有专属表情动作。</p></div></div>
+        <div class="help-card"><div class="help-icon"><svg class="icon"><use href="#i-leaf"></use></svg></div><div><h3>稻草人 · 平静</h3><p>靠近稻草人按 E 切换。开启后，它管理的田地不再触发新的逃跑。</p></div></div>
       </div>
       <div class="help-columns">
         <ul class="help-tips">
-          <li><b>铲子</b>：靠近空土，左键直接把当前种子种下，不用先挖坑。滚轮 / 1 2 3 切换种子。</li>
-          <li><b>捕虫网</b>：点按左键直接挥网；按住左键先进入潜行，潜行时移动更慢但作物更难发现你，<b>松开左键时挥网</b>。</li>
-          <li><b>发现与逃跑</b>：醒来的作物看到你会逃跑，跑累了会喘气放慢。偷偷靠近，松开左键一网兜住。</li>
-          <li><b>连抓</b>：3 秒内连续抓回会叠加星币倍率，最高 ×5。</li>
-          <li><b>软失败</b>：40 秒内没抓到的作物会自己钻回土里；种子不亏，这一轮只是少了收成。</li>
+          <li><b>铲子</b>：靠近空土按左键种下；滚轮或 1 / 2 / 3 切换种子。成熟后按 <b>E</b> 收获。</li>
+          <li><b>1 分钟</b>：没抓到的话，飞流星会离开，作物停在原地变成普通成熟作物；仍可按 E 正常收获，只是不再带流星标签。</li>
+          <li><b>Demo 数值</b>：每次收获 30% 触发，同一时间最多 1 株逃跑，本局最多 2 次。这些只是试玩参数，不是正式设计数值。</li>
+          <li><b>标签叠加</b>：正式设计里，「流星」可与奇异、丰硕、梦幻果王、炫彩果王叠加；Demo 只演示标签的获得与计数，不模拟售价、烹饪和炫耀系统。</li>
+          <li><b>观察与时机</b>：逃跑的作物被靠近时会跑开；玩家走得比它快。靠近、瞄准、出网即可。</li>
         </ul>
         <div class="help-keycard">
           <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>移动</span></div>
@@ -300,6 +280,7 @@
           <div><kbd>Shift</kbd><span>切换疾跑 / 走路</span></div>
           <div><kbd>Tab</kbd><span>铲子 / 捕虫网</span></div>
           <div><kbd>滚轮</kbd><span>切换种子（铲子）</span></div>
+          <div><kbd>E</kbd><span>收获 / 稻草人</span></div>
           <div><kbd>P</kbd><span>暂停 / 继续</span></div>
           <div><kbd>M</kbd><span>静音</span></div>
         </div>
